@@ -1,0 +1,98 @@
+$primary-color: #007bff;
+$primary-color-light: #2693ff;
+$primary-color-dark: #0066d6;
+
+$success-color: #67c23a;
+$warning-color: #e6a23c;
+$danger-color: #f56c6c;
+$info-color: #909399;
+
+$text-color-primary: #303133;
+$text-color-regular: #606266;
+$text-color-secondary: #909399;
+$text-color-placeholder: #a8abb2;
+
+$border-color-base: #dcdfe6;
+$border-color-light: #e4e7ed;
+$border-color-lighter: #ebeef5;
+$border-color-extra-light: #f2f6fc;
+
+$background-color-base: #f5f7fa;
+$background-color-light: #fafafa;
+$background-color-page: #f2f3f5;
+
+$font-size-extra-small: 12px;
+$font-size-small: 13px;
+$font-size-base: 14px;
+$font-size-medium: 16px;
+$font-size-large: 18px;
+$font-size-extra-large: 20px;
+
+$font-family-base: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+$font-family-number: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+
+$spacing-extra-small: 4px;
+$spacing-small: 8px;
+$spacing-base: 12px;
+$spacing-medium: 16px;
+$spacing-large: 20px;
+$spacing-extra-large: 24px;
+$spacing-huge: 32px;
+
+$border-radius-base: 4px;
+$border-radius-small: 2px;
+$border-radius-large: 6px;
+$border-radius-round: 20px;
+$border-radius-circle: 50%;
+
+$header-height: 60px;
+$sidebar-width: 220px;
+$sidebar-collapse-width: 64px;
+$tabs-height: 40px;
+$footer-height: 50px;
+
+$transition-base: all 0.3s cubic-bezier(0.645, 0.045, 0.355, 1);
+$transition-fade: opacity 0.3s cubic-bezier(0.55, 0.085, 0.68, 0.53);
+$transform-transition-base: transform 0.3s cubic-bezier(0.645, 0.045, 0.355, 1);
+
+$box-shadow-base: 0 2px 4px rgba(0, 0, 0, 0.12), 0 0 6px rgba(0, 0, 0, 0.04);
+$box-shadow-dark: 0 2px 8px rgba(0, 0, 0, 0.15);
+$box-shadow-light: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+
+$z-index-normal: 1;
+$z-index-top: 1000;
+$z-index-popper: 2000;
+$z-index-message: 3000;
+$z-index-modal: 4000;
+
+$--el-color-primary: #{$primary-color};
+$--el-color-primary-light-3: #4da6ff;
+$--el-color-primary-light-5: #73b9ff;
+$--el-color-primary-light-7: #9acdff;
+$--el-color-primary-light-8: #b8dcff;
+$--el-color-primary-light-9: #e8f3ff;
+$--el-color-primary-dark-2: #{$primary-color-dark};
+
+$--el-color-success: #{$success-color};
+$--el-color-warning: #{$warning-color};
+$--el-color-danger: #{$danger-color};
+$--el-color-info: #{$info-color};
+
+$--el-font-size-base: #{$font-size-base};
+$--el-border-radius-base: #{$border-radius-base};
+
+:root {
+  --el-color-primary: #{$--el-color-primary};
+  --el-color-primary-light-3: #{$--el-color-primary-light-3};
+  --el-color-primary-light-5: #{$--el-color-primary-light-5};
+  --el-color-primary-light-7: #{$--el-color-primary-light-7};
+  --el-color-primary-light-8: #{$--el-color-primary-light-8};
+  --el-color-primary-light-9: #{$--el-color-primary-light-9};
+  --el-color-primary-dark-2: #{$--el-color-primary-dark-2};
+  --el-color-success: #{$--el-color-success};
+  --el-color-warning: #{$--el-color-warning};
+  --el-color-danger: #{$--el-color-danger};
+  --el-color-info: #{$--el-color-info};
+  --el-font-size-base: #{$--el-font-size-base};
+  --el-border-radius-base: #{$--el-border-radius-base};
+}
