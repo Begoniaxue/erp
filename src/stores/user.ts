@@ -31,14 +31,12 @@ export const useUserStore = defineStore('user', () => {
 
   function setToken(val: string): void {
     token.value = val
-    if (remember.value) {
-      localStorage.setItem(TOKEN_KEY, val)
-    }
+    localStorage.setItem(TOKEN_KEY, val)
   }
 
   function setUserInfo(val: UserInfo | null): void {
     userInfo.value = val
-    if (val && remember.value) {
+    if (val) {
       localStorage.setItem(USER_INFO_KEY, JSON.stringify(val))
     }
   }

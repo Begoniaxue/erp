@@ -1,7 +1,4 @@
-/**
- * This is a API server
- */
-
+import './bootstrap.js'
 import express, {
   type Request,
   type Response,
@@ -9,16 +6,19 @@ import express, {
 } from 'express'
 import cors from 'cors'
 import path from 'path'
-import dotenv from 'dotenv'
 import { fileURLToPath } from 'url'
 import authRoutes from './routes/auth.js'
+import roleRoutes from './routes/roles.js'
+import menuRoutes from './routes/menus.js'
+import deptRoutes from './routes/depts.js'
+import employeeRoutes from './routes/employees.js'
+import logRoutes from './routes/logs.js'
+import onlineUserRoutes from './routes/onlineUsers.js'
+import { signVerifyMiddleware } from './middleware/signVerify.js'
+import { operationLogMiddleware } from './middleware/operationLog.js'
 
-// for esm mode
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
-
-// load env
-dotenv.config()
 
 const app: express.Application = express()
 
@@ -26,42 +26,31 @@ app.use(cors())
 app.use(express.json({ limit: '10mb' }))
 app.use(express.urlencoded({ extended: true, limit: '10mb' }))
 
-/**
- * API Routes
- */
+app.use(signVerifyMiddleware)
+
+app.use('/uploads', express.static(path.resolve(process.cwd(), 'uploads')))
+
 app.use('/api/auth', authRoutes)
+app.use('/api/roles', roleRoutes)
+app.use('/api/menus', menuRoutes)
+app.use('/api/depts', deptRoutes)
+app.use('/api/employees', employeeRoutes)
+app.use('/api/logs', logRoutes)
+app.use('/api/online-users', onlineUserRoutes)
 
-/**
- * health
- */
-app.use(
-  '/api/health',
-  (req: Request, res: Response, next: NextFunction): void => {
-    res.status(200).json({
-      success: true,
-      message: 'ok',
-    })
-  },
-)
-
-/**
- * error handler middleware
- */
-app.use((error: Error, req: Request, res: Response, next: NextFunction) => {
-  res.status(500).json({
-    success: false,
-    error: 'Server internal error',
-  })
+app.use('/api/health', (_req: Request, res: Response): void => {
+  res.status(200).json({ success: true, message: 'ok' })
 })
 
-/**
- * 404 handler
- */
-app.use((req: Request, res: Response) => {
-  res.status(404).json({
-    success: false,
-    error: 'API not found',
-  })
+app.use(operationLogMiddleware)
+
+app.use((error: Error, _req: Request, res: Response, _next: NextFunction) => {
+  console.error('Server error:', error)
+  res.status(500).json({ code: -1, message: '服务器内部错误', data: null })
+})
+
+app.use((_req: Request, res: Response) => {
+  res.status(404).json({ code: 404, message: 'API not found', data: null })
 })
 
 export default app

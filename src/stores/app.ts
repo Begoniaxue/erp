@@ -20,33 +20,30 @@ const SIDEBAR_KEY = 'ERP_SIDEBAR_COLLAPSED'
 const THEME_KEY = 'ERP_THEME'
 const TAGS_KEY = 'ERP_TAGS'
 
+function getStoredTheme(): ThemeConfig {
+  const stored = localStorage.getItem(THEME_KEY)
+  if (stored) {
+    try {
+      return JSON.parse(stored)
+    } catch {}
+  }
+  return { primaryColor: '#409EFF', mode: 'light' }
+}
+
+function getStoredTags(): TagView[] {
+  const stored = localStorage.getItem(TAGS_KEY)
+  if (stored) {
+    try {
+      return JSON.parse(stored)
+    } catch {}
+  }
+  return []
+}
+
 export const useAppStore = defineStore('app', () => {
   const sidebarCollapsed = ref<boolean>(localStorage.getItem(SIDEBAR_KEY) === 'true')
-  const theme = ref<ThemeConfig>(() => {
-    const stored = localStorage.getItem(THEME_KEY)
-    if (stored) {
-      try {
-        return JSON.parse(stored)
-      } catch {
-        // fall through
-      }
-    }
-    return {
-      primaryColor: '#409EFF',
-      mode: 'light' as const
-    }
-  })
-  const tagViews = ref<TagView[]>(() => {
-    const stored = localStorage.getItem(TAGS_KEY)
-    if (stored) {
-      try {
-        return JSON.parse(stored)
-      } catch {
-        // fall through
-      }
-    }
-    return []
-  })
+  const theme = ref<ThemeConfig>(getStoredTheme())
+  const tagViews = ref<TagView[]>(getStoredTags())
 
   const sidebarWidth = computed(() => sidebarCollapsed.value ? '64px' : '210px')
 
