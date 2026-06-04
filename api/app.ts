@@ -14,6 +14,8 @@ import deptRoutes from './routes/depts.js'
 import employeeRoutes from './routes/employees.js'
 import logRoutes from './routes/logs.js'
 import onlineUserRoutes from './routes/onlineUsers.js'
+import purchaseRoutes from './routes/purchase.js'
+import salesRoutes from './routes/sales.js'
 import { signVerifyMiddleware } from './middleware/signVerify.js'
 import { operationLogMiddleware } from './middleware/operationLog.js'
 
@@ -37,6 +39,8 @@ app.use('/api/depts', deptRoutes)
 app.use('/api/employees', employeeRoutes)
 app.use('/api/logs', logRoutes)
 app.use('/api/online-users', onlineUserRoutes)
+app.use('/api/purchase', purchaseRoutes)
+app.use('/api/sales', salesRoutes)
 
 app.use('/api/health', (_req: Request, res: Response): void => {
   res.status(200).json({ success: true, message: 'ok' })

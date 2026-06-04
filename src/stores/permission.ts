@@ -64,7 +64,12 @@ export const usePermissionStore = defineStore('permission', () => {
       menus.value = res.data?.menus || []
       permissions.value = res.data?.permissions || []
 
-      const dynamicRoutes = buildRoutesFromMenus(menus.value)
+      const dashboardRoute: RouteRecordRaw = {
+        path: '/dashboard',
+        name: 'Dashboard',
+        component: () => import('@/views/dashboard/index.vue'),
+        meta: { title: '系统主页', icon: 'HomeFilled', affix: true },
+      }
 
       const systemRoute: RouteRecordRaw = {
         path: '/system',
@@ -126,14 +131,121 @@ export const usePermissionStore = defineStore('permission', () => {
         ],
       }
 
-      const dashboardRoute: RouteRecordRaw = {
-        path: '/dashboard',
-        name: 'Dashboard',
-        component: () => import('@/views/dashboard/index.vue'),
-        meta: { title: '系统主页', icon: 'HomeFilled', affix: true },
+      const purchaseRoute: RouteRecordRaw = {
+        path: '/purchase',
+        name: 'PurchaseDir',
+        meta: { title: '采购管理', icon: 'ShoppingCart' },
+        redirect: '/purchase/supplier',
+        children: [
+          {
+            path: 'supplier',
+            name: 'PurchaseSupplier',
+            component: () => import('@/views/purchase/supplier/index.vue'),
+            meta: { title: '供应商档案', icon: 'OfficeBuilding', permission: 'purchase:supplier:list' },
+          },
+          {
+            path: 'product',
+            name: 'PurchaseProduct',
+            component: () => import('@/views/purchase/product/index.vue'),
+            meta: { title: '产品管理', icon: 'Box', permission: 'purchase:product:list' },
+          },
+          {
+            path: 'purchase-request',
+            name: 'PurchaseRequest',
+            component: () => import('@/views/purchase/purchase-request/index.vue'),
+            meta: { title: '采购申请', icon: 'Document', permission: 'purchase:request:list' },
+          },
+          {
+            path: 'order',
+            name: 'PurchaseOrder',
+            component: () => import('@/views/purchase/order/index.vue'),
+            meta: { title: '采购订单', icon: 'List', permission: 'purchase:order:list' },
+          },
+          {
+            path: 'receipt',
+            name: 'PurchaseReceipt',
+            component: () => import('@/views/purchase/receipt/index.vue'),
+            meta: { title: '入库单', icon: 'Download', permission: 'purchase:receipt:list' },
+          },
+          {
+            path: 'return',
+            name: 'PurchaseReturn',
+            component: () => import('@/views/purchase/return/index.vue'),
+            meta: { title: '退货单', icon: 'Upload', permission: 'purchase:return:list' },
+          },
+          {
+            path: 'settlement',
+            name: 'PurchaseSettlement',
+            component: () => import('@/views/purchase/settlement/index.vue'),
+            meta: { title: '往来对账', icon: 'Money', permission: 'purchase:settlement:list' },
+          },
+        ],
       }
 
-      addedRoutes.value = [dashboardRoute, systemRoute, logRoute]
+      const salesRoute: RouteRecordRaw = {
+        path: '/sales',
+        name: 'SalesDir',
+        meta: { title: '销售管理', icon: 'Suitcase' },
+        redirect: '/sales/customer',
+        children: [
+          {
+            path: 'customer',
+            name: 'SalesCustomer',
+            component: () => import('@/views/sales/customer/index.vue'),
+            meta: { title: '客户档案', icon: 'User', permission: 'sales:customer:list' },
+          },
+          {
+            path: 'region',
+            name: 'SalesRegion',
+            component: () => import('@/views/sales/region/index.vue'),
+            meta: { title: '区域管理', icon: 'Location', permission: 'sales:region:list' },
+          },
+          {
+            path: 'product',
+            name: 'SalesProduct',
+            component: () => import('@/views/sales/product/index.vue'),
+            meta: { title: '产品管理', icon: 'Goods', permission: 'sales:product:list' },
+          },
+          {
+            path: 'quote',
+            name: 'SalesQuote',
+            component: () => import('@/views/sales/quote/index.vue'),
+            meta: { title: '报价单', icon: 'Tickets', permission: 'sales:quote:list' },
+          },
+          {
+            path: 'order',
+            name: 'SalesOrder',
+            component: () => import('@/views/sales/order/index.vue'),
+            meta: { title: '销售订单', icon: 'DocumentCopy', permission: 'sales:order:list' },
+          },
+          {
+            path: 'delivery',
+            name: 'SalesDelivery',
+            component: () => import('@/views/sales/delivery/index.vue'),
+            meta: { title: '发货单', icon: 'Van', permission: 'sales:delivery:list' },
+          },
+          {
+            path: 'return',
+            name: 'SalesReturn',
+            component: () => import('@/views/sales/return/index.vue'),
+            meta: { title: '退货单', icon: 'RefreshRight', permission: 'sales:return:list' },
+          },
+          {
+            path: 'receipt',
+            name: 'SalesReceipt',
+            component: () => import('@/views/sales/receipt/index.vue'),
+            meta: { title: '收款单', icon: 'Wallet', permission: 'sales:receipt:list' },
+          },
+          {
+            path: 'statistics',
+            name: 'SalesStatistics',
+            component: () => import('@/views/sales/statistics/index.vue'),
+            meta: { title: '业绩统计', icon: 'DataLine', permission: 'sales:statistics:view' },
+          },
+        ],
+      }
+
+      addedRoutes.value = [dashboardRoute, purchaseRoute, salesRoute, systemRoute, logRoute]
       isRoutesLoaded.value = true
       return addedRoutes.value
     } catch {

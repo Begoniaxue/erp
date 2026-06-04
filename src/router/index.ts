@@ -11,6 +11,7 @@ export const constantRoutes: RouteRecordRaw[] = [
   },
   {
     path: '/',
+    name: 'Layout',
     component: () => import('@/layout/index.vue'),
     redirect: '/dashboard',
     children: [],
@@ -28,11 +29,6 @@ export const constantRoutes: RouteRecordRaw[] = [
     component: () => import('@/views/error/403.vue'),
     meta: { title: '403', hidden: true }
   },
-  {
-    path: '/:pathMatch(.*)*',
-    redirect: '/404',
-    meta: { hidden: true }
-  }
 ]
 
 const router = createRouter({
@@ -55,8 +51,13 @@ router.beforeEach(async (to, _from, next) => {
         try {
           const dynamicRoutes = await permissionStore.loadMenusAndRoutes()
           for (const route of dynamicRoutes) {
-            router.addRoute('/', route)
+            router.addRoute('Layout', route)
           }
+          router.addRoute({
+            path: '/:pathMatch(.*)*',
+            redirect: '/404',
+            meta: { hidden: true }
+          })
           return next({ ...to, replace: true })
         } catch {
           userStore.reset()
