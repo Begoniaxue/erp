@@ -669,6 +669,674 @@ async function initDatabase() {
     ) ENGINE=InnoDB COMMENT='销售收款记录表'
   `)
 
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS inv_warehouse (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      warehouse_code VARCHAR(30) NOT NULL UNIQUE COMMENT '仓库编码',
+      warehouse_name VARCHAR(100) NOT NULL COMMENT '仓库名称',
+      warehouse_type VARCHAR(20) COMMENT '仓库类型:原材料/成品/半成品',
+      manager VARCHAR(50) COMMENT '负责人',
+      contact_phone VARCHAR(20) COMMENT '联系电话',
+      address VARCHAR(300) COMMENT '地址',
+      sort TINYINT NOT NULL DEFAULT 0,
+      status TINYINT NOT NULL DEFAULT 1 COMMENT '1-启用 0-停用',
+      is_deleted TINYINT NOT NULL DEFAULT 0,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      INDEX idx_warehouse_code (warehouse_code),
+      INDEX idx_status (status)
+    ) ENGINE=InnoDB COMMENT='仓库表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS inv_location (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      location_code VARCHAR(30) NOT NULL UNIQUE COMMENT '库位编码',
+      location_name VARCHAR(100) NOT NULL COMMENT '库位名称',
+      warehouse_id BIGINT NOT NULL COMMENT '仓库ID',
+      area VARCHAR(50) COMMENT '区域',
+      row_no VARCHAR(20) COMMENT '排号',
+      column_no VARCHAR(20) COMMENT '列号',
+      layer_no VARCHAR(20) COMMENT '层号',
+      sort TINYINT NOT NULL DEFAULT 0,
+      status TINYINT NOT NULL DEFAULT 1 COMMENT '1-启用 0-停用',
+      is_deleted TINYINT NOT NULL DEFAULT 0,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      INDEX idx_location_code (location_code),
+      INDEX idx_warehouse_id (warehouse_id),
+      INDEX idx_status (status)
+    ) ENGINE=InnoDB COMMENT='库位表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS inv_material_category (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      category_code VARCHAR(30) NOT NULL UNIQUE COMMENT '分类编码',
+      category_name VARCHAR(100) NOT NULL COMMENT '分类名称',
+      parent_id BIGINT NOT NULL DEFAULT 0 COMMENT '父分类ID',
+      sort TINYINT NOT NULL DEFAULT 0,
+      status TINYINT NOT NULL DEFAULT 1 COMMENT '1-启用 0-停用',
+      is_deleted TINYINT NOT NULL DEFAULT 0,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      INDEX idx_parent_id (parent_id)
+    ) ENGINE=InnoDB COMMENT='物料分类表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS inv_material (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      material_code VARCHAR(30) NOT NULL UNIQUE COMMENT '物料编码',
+      material_name VARCHAR(100) NOT NULL COMMENT '物料名称',
+      category_id BIGINT COMMENT '分类ID',
+      specification VARCHAR(200) COMMENT '规格型号',
+      unit VARCHAR(20) COMMENT '单位',
+      material_type VARCHAR(20) COMMENT '物料类型:原材料/半成品/成品',
+      cost_price DECIMAL(12,2) DEFAULT 0 COMMENT '成本价',
+      sale_price DECIMAL(12,2) DEFAULT 0 COMMENT '销售价',
+      min_stock DECIMAL(12,2) DEFAULT 0 COMMENT '库存下限',
+      max_stock DECIMAL(12,2) DEFAULT 0 COMMENT '库存上限',
+      safe_stock DECIMAL(12,2) DEFAULT 0 COMMENT '安全库存',
+      default_warehouse_id BIGINT COMMENT '默认仓库ID',
+      default_location_id BIGINT COMMENT '默认库位ID',
+      bar_code VARCHAR(100) COMMENT '条形码',
+      remark TEXT COMMENT '备注',
+      status TINYINT NOT NULL DEFAULT 1 COMMENT '1-启用 0-停用',
+      is_deleted TINYINT NOT NULL DEFAULT 0,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      INDEX idx_material_code (material_code),
+      INDEX idx_category_id (category_id)
+    ) ENGINE=InnoDB COMMENT='物料/产品档案表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS inv_stock (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      material_id BIGINT NOT NULL COMMENT '物料ID',
+      warehouse_id BIGINT NOT NULL COMMENT '仓库ID',
+      location_id BIGINT COMMENT '库位ID',
+      batch_no VARCHAR(50) COMMENT '批次号',
+      quantity DECIMAL(12,2) NOT NULL DEFAULT 0 COMMENT '库存数量',
+      available_quantity DECIMAL(12,2) NOT NULL DEFAULT 0 COMMENT '可用数量',
+      frozen_quantity DECIMAL(12,2) NOT NULL DEFAULT 0 COMMENT '冻结数量',
+      unit_cost DECIMAL(12,2) DEFAULT 0 COMMENT '单位成本',
+      total_cost DECIMAL(12,2) DEFAULT 0 COMMENT '总成本',
+      last_in_date DATETIME COMMENT '最后入库时间',
+      last_out_date DATETIME COMMENT '最后出库时间',
+      is_deleted TINYINT NOT NULL DEFAULT 0,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      UNIQUE KEY uk_stock_unique (material_id, warehouse_id, location_id, batch_no),
+      INDEX idx_material_id (material_id),
+      INDEX idx_warehouse_id (warehouse_id),
+      INDEX idx_location_id (location_id),
+      INDEX idx_batch_no (batch_no)
+    ) ENGINE=InnoDB COMMENT='库存表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS inv_stock_in (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      in_no VARCHAR(30) NOT NULL UNIQUE COMMENT '入库单号',
+      in_type VARCHAR(20) NOT NULL COMMENT '入库类型:采购入库/生产入库/调拨入库/退货入库/其他',
+      warehouse_id BIGINT NOT NULL COMMENT '入库仓库ID',
+      supplier_id BIGINT COMMENT '供应商ID',
+      order_no VARCHAR(30) COMMENT '关联单号',
+      total_quantity DECIMAL(12,2) NOT NULL DEFAULT 0 COMMENT '总数量',
+      total_amount DECIMAL(12,2) NOT NULL DEFAULT 0 COMMENT '总金额',
+      in_date DATE NOT NULL COMMENT '入库日期',
+      operator_id BIGINT COMMENT '经办人ID',
+      status TINYINT NOT NULL DEFAULT 1 COMMENT '状态:1-待审核 2-已审核 3-已取消',
+      remark TEXT COMMENT '备注',
+      is_deleted TINYINT NOT NULL DEFAULT 0,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      INDEX idx_in_no (in_no),
+      INDEX idx_warehouse_id (warehouse_id),
+      INDEX idx_status (status)
+    ) ENGINE=InnoDB COMMENT='入库单表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS inv_stock_in_item (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      in_id BIGINT NOT NULL COMMENT '入库单ID',
+      material_id BIGINT NOT NULL COMMENT '物料ID',
+      material_name VARCHAR(100) NOT NULL COMMENT '物料名称',
+      specification VARCHAR(200) COMMENT '规格',
+      unit VARCHAR(20) COMMENT '单位',
+      quantity DECIMAL(12,2) NOT NULL COMMENT '入库数量',
+      unit_price DECIMAL(12,2) COMMENT '单价',
+      amount DECIMAL(12,2) COMMENT '金额',
+      batch_no VARCHAR(50) COMMENT '批次号',
+      location_id BIGINT COMMENT '库位ID',
+      remark TEXT,
+      INDEX idx_in_id (in_id),
+      INDEX idx_material_id (material_id)
+    ) ENGINE=InnoDB COMMENT='入库明细表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS inv_stock_out (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      out_no VARCHAR(30) NOT NULL UNIQUE COMMENT '出库单号',
+      out_type VARCHAR(20) NOT NULL COMMENT '出库类型:销售出库/生产领料/调拨出库/退货出库/报废出库/其他',
+      warehouse_id BIGINT NOT NULL COMMENT '出库仓库ID',
+      customer_id BIGINT COMMENT '客户ID',
+      order_no VARCHAR(30) COMMENT '关联单号',
+      total_quantity DECIMAL(12,2) NOT NULL DEFAULT 0 COMMENT '总数量',
+      total_amount DECIMAL(12,2) NOT NULL DEFAULT 0 COMMENT '总金额',
+      out_date DATE NOT NULL COMMENT '出库日期',
+      operator_id BIGINT COMMENT '经办人ID',
+      status TINYINT NOT NULL DEFAULT 1 COMMENT '状态:1-待审核 2-已审核 3-已取消',
+      remark TEXT COMMENT '备注',
+      is_deleted TINYINT NOT NULL DEFAULT 0,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      INDEX idx_out_no (out_no),
+      INDEX idx_warehouse_id (warehouse_id),
+      INDEX idx_status (status)
+    ) ENGINE=InnoDB COMMENT='出库单表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS inv_stock_out_item (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      out_id BIGINT NOT NULL COMMENT '出库单ID',
+      material_id BIGINT NOT NULL COMMENT '物料ID',
+      material_name VARCHAR(100) NOT NULL COMMENT '物料名称',
+      specification VARCHAR(200) COMMENT '规格',
+      unit VARCHAR(20) COMMENT '单位',
+      quantity DECIMAL(12,2) NOT NULL COMMENT '出库数量',
+      unit_price DECIMAL(12,2) COMMENT '单价',
+      amount DECIMAL(12,2) COMMENT '金额',
+      batch_no VARCHAR(50) COMMENT '批次号',
+      location_id BIGINT COMMENT '库位ID',
+      remark TEXT,
+      INDEX idx_out_id (out_id),
+      INDEX idx_material_id (material_id)
+    ) ENGINE=InnoDB COMMENT='出库明细表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS inv_transfer (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      transfer_no VARCHAR(30) NOT NULL UNIQUE COMMENT '调拨单号',
+      out_warehouse_id BIGINT NOT NULL COMMENT '调出仓库ID',
+      in_warehouse_id BIGINT NOT NULL COMMENT '调入仓库ID',
+      total_quantity DECIMAL(12,2) NOT NULL DEFAULT 0 COMMENT '总数量',
+      transfer_date DATE NOT NULL COMMENT '调拨日期',
+      operator_id BIGINT COMMENT '经办人ID',
+      status TINYINT NOT NULL DEFAULT 1 COMMENT '状态:1-待审核 2-已调出 3-已调入 4-已取消',
+      remark TEXT COMMENT '备注',
+      is_deleted TINYINT NOT NULL DEFAULT 0,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      INDEX idx_transfer_no (transfer_no),
+      INDEX idx_out_warehouse_id (out_warehouse_id),
+      INDEX idx_in_warehouse_id (in_warehouse_id),
+      INDEX idx_status (status)
+    ) ENGINE=InnoDB COMMENT='调拨单表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS inv_transfer_item (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      transfer_id BIGINT NOT NULL COMMENT '调拨单ID',
+      material_id BIGINT NOT NULL COMMENT '物料ID',
+      material_name VARCHAR(100) NOT NULL COMMENT '物料名称',
+      specification VARCHAR(200) COMMENT '规格',
+      unit VARCHAR(20) COMMENT '单位',
+      quantity DECIMAL(12,2) NOT NULL COMMENT '调拨数量',
+      unit_price DECIMAL(12,2) COMMENT '单价',
+      amount DECIMAL(12,2) COMMENT '金额',
+      batch_no VARCHAR(50) COMMENT '批次号',
+      out_location_id BIGINT COMMENT '出库位ID',
+      in_location_id BIGINT COMMENT '入库位ID',
+      INDEX idx_transfer_id (transfer_id),
+      INDEX idx_material_id (material_id)
+    ) ENGINE=InnoDB COMMENT='调拨明细表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS inv_stocktake (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      stocktake_no VARCHAR(30) NOT NULL UNIQUE COMMENT '盘点单号',
+      warehouse_id BIGINT NOT NULL COMMENT '仓库ID',
+      stocktake_type VARCHAR(20) COMMENT '盘点类型:全盘/抽盘',
+      stocktake_date DATE NOT NULL COMMENT '盘点日期',
+      operator_id BIGINT COMMENT '经办人ID',
+      status TINYINT NOT NULL DEFAULT 1 COMMENT '状态:1-待盘点 2-盘点中 3-已审核 4-已取消',
+      profit_quantity DECIMAL(12,2) DEFAULT 0 COMMENT '盘盈数量',
+      loss_quantity DECIMAL(12,2) DEFAULT 0 COMMENT '盘亏数量',
+      profit_amount DECIMAL(12,2) DEFAULT 0 COMMENT '盘盈金额',
+      loss_amount DECIMAL(12,2) DEFAULT 0 COMMENT '盘亏金额',
+      remark TEXT COMMENT '备注',
+      is_deleted TINYINT NOT NULL DEFAULT 0,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      INDEX idx_stocktake_no (stocktake_no),
+      INDEX idx_warehouse_id (warehouse_id),
+      INDEX idx_status (status)
+    ) ENGINE=InnoDB COMMENT='盘点单表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS inv_stocktake_item (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      stocktake_id BIGINT NOT NULL COMMENT '盘点单ID',
+      material_id BIGINT NOT NULL COMMENT '物料ID',
+      material_name VARCHAR(100) NOT NULL COMMENT '物料名称',
+      specification VARCHAR(200) COMMENT '规格',
+      unit VARCHAR(20) COMMENT '单位',
+      system_quantity DECIMAL(12,2) NOT NULL COMMENT '系统数量',
+      actual_quantity DECIMAL(12,2) NOT NULL DEFAULT 0 COMMENT '实际数量',
+      diff_quantity DECIMAL(12,2) DEFAULT 0 COMMENT '差异数量',
+      unit_price DECIMAL(12,2) COMMENT '单价',
+      diff_amount DECIMAL(12,2) DEFAULT 0 COMMENT '差异金额',
+      batch_no VARCHAR(50) COMMENT '批次号',
+      location_id BIGINT COMMENT '库位ID',
+      INDEX idx_stocktake_id (stocktake_id),
+      INDEX idx_material_id (material_id)
+    ) ENGINE=InnoDB COMMENT='盘点明细表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS inv_adjustment (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      adjustment_no VARCHAR(30) NOT NULL UNIQUE COMMENT '调整单号',
+      warehouse_id BIGINT NOT NULL COMMENT '仓库ID',
+      adjustment_type VARCHAR(20) COMMENT '调整类型:盘盈/盘亏/其他',
+      adjustment_date DATE NOT NULL COMMENT '调整日期',
+      operator_id BIGINT COMMENT '经办人ID',
+      status TINYINT NOT NULL DEFAULT 1 COMMENT '状态:1-待审核 2-已审核 3-已取消',
+      total_quantity DECIMAL(12,2) DEFAULT 0 COMMENT '总调整数量',
+      total_amount DECIMAL(12,2) DEFAULT 0 COMMENT '总调整金额',
+      remark TEXT COMMENT '备注',
+      is_deleted TINYINT NOT NULL DEFAULT 0,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      INDEX idx_adjustment_no (adjustment_no),
+      INDEX idx_warehouse_id (warehouse_id),
+      INDEX idx_status (status)
+    ) ENGINE=InnoDB COMMENT='库存调整单表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS inv_adjustment_item (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      adjustment_id BIGINT NOT NULL COMMENT '调整单ID',
+      material_id BIGINT NOT NULL COMMENT '物料ID',
+      material_name VARCHAR(100) NOT NULL COMMENT '物料名称',
+      specification VARCHAR(200) COMMENT '规格',
+      unit VARCHAR(20) COMMENT '单位',
+      before_quantity DECIMAL(12,2) NOT NULL COMMENT '调整前数量',
+      adjust_quantity DECIMAL(12,2) NOT NULL COMMENT '调整数量',
+      after_quantity DECIMAL(12,2) NOT NULL COMMENT '调整后数量',
+      unit_price DECIMAL(12,2) COMMENT '单价',
+      adjust_amount DECIMAL(12,2) COMMENT '调整金额',
+      batch_no VARCHAR(50) COMMENT '批次号',
+      location_id BIGINT COMMENT '库位ID',
+      INDEX idx_adjustment_id (adjustment_id),
+      INDEX idx_material_id (material_id)
+    ) ENGINE=InnoDB COMMENT='库存调整明细表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS inv_scrap (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      scrap_no VARCHAR(30) NOT NULL UNIQUE COMMENT '报废单号',
+      warehouse_id BIGINT NOT NULL COMMENT '仓库ID',
+      scrap_reason TEXT COMMENT '报废原因',
+      scrap_date DATE NOT NULL COMMENT '报废日期',
+      operator_id BIGINT COMMENT '经办人ID',
+      status TINYINT NOT NULL DEFAULT 1 COMMENT '状态:1-待审核 2-已审核 3-已取消',
+      total_quantity DECIMAL(12,2) DEFAULT 0 COMMENT '总报废数量',
+      total_amount DECIMAL(12,2) DEFAULT 0 COMMENT '总报废金额',
+      remark TEXT COMMENT '备注',
+      is_deleted TINYINT NOT NULL DEFAULT 0,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      INDEX idx_scrap_no (scrap_no),
+      INDEX idx_warehouse_id (warehouse_id),
+      INDEX idx_status (status)
+    ) ENGINE=InnoDB COMMENT='报废单表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS inv_scrap_item (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      scrap_id BIGINT NOT NULL COMMENT '报废单ID',
+      material_id BIGINT NOT NULL COMMENT '物料ID',
+      material_name VARCHAR(100) NOT NULL COMMENT '物料名称',
+      specification VARCHAR(200) COMMENT '规格',
+      unit VARCHAR(20) COMMENT '单位',
+      quantity DECIMAL(12,2) NOT NULL COMMENT '报废数量',
+      unit_price DECIMAL(12,2) COMMENT '单价',
+      amount DECIMAL(12,2) COMMENT '报废金额',
+      batch_no VARCHAR(50) COMMENT '批次号',
+      location_id BIGINT COMMENT '库位ID',
+      INDEX idx_scrap_id (scrap_id),
+      INDEX idx_material_id (material_id)
+    ) ENGINE=InnoDB COMMENT='报废明细表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS inv_stock_ledger (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      ledger_no VARCHAR(30) NOT NULL UNIQUE COMMENT '流水号',
+      material_id BIGINT NOT NULL COMMENT '物料ID',
+      warehouse_id BIGINT NOT NULL COMMENT '仓库ID',
+      location_id BIGINT COMMENT '库位ID',
+      batch_no VARCHAR(50) COMMENT '批次号',
+      business_type VARCHAR(20) NOT NULL COMMENT '业务类型:入库/出库/调拨/盘点/调整/报废',
+      business_no VARCHAR(30) COMMENT '业务单号',
+      before_quantity DECIMAL(12,2) NOT NULL DEFAULT 0 COMMENT '变动前数量',
+      in_quantity DECIMAL(12,2) NOT NULL DEFAULT 0 COMMENT '入库数量',
+      out_quantity DECIMAL(12,2) NOT NULL DEFAULT 0 COMMENT '出库数量',
+      after_quantity DECIMAL(12,2) NOT NULL DEFAULT 0 COMMENT '变动后数量',
+      unit_price DECIMAL(12,2) COMMENT '单价',
+      amount DECIMAL(12,2) COMMENT '金额',
+      operator_id BIGINT COMMENT '操作人ID',
+      operate_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '操作时间',
+      remark TEXT COMMENT '备注',
+      INDEX idx_material_id (material_id),
+      INDEX idx_warehouse_id (warehouse_id),
+      INDEX idx_business_type (business_type),
+      INDEX idx_business_no (business_no),
+      INDEX idx_operate_time (operate_time)
+    ) ENGINE=InnoDB COMMENT='库存流水台账表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS mrp_bom (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      bom_code VARCHAR(30) NOT NULL UNIQUE COMMENT 'BOM编码',
+      bom_name VARCHAR(100) NOT NULL COMMENT 'BOM名称',
+      product_id BIGINT NOT NULL COMMENT '成品ID',
+      product_name VARCHAR(100) NOT NULL COMMENT '成品名称',
+      specification VARCHAR(200) COMMENT '规格',
+      unit VARCHAR(20) COMMENT '单位',
+      quantity DECIMAL(12,2) NOT NULL DEFAULT 1 COMMENT '成品数量',
+      version VARCHAR(20) DEFAULT '1.0' COMMENT '版本号',
+      is_default TINYINT NOT NULL DEFAULT 0 COMMENT '是否默认BOM:1-是 0-否',
+      status TINYINT NOT NULL DEFAULT 1 COMMENT '1-启用 0-停用',
+      remark TEXT COMMENT '备注',
+      is_deleted TINYINT NOT NULL DEFAULT 0,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      INDEX idx_bom_code (bom_code),
+      INDEX idx_product_id (product_id),
+      INDEX idx_status (status)
+    ) ENGINE=InnoDB COMMENT='BOM物料清单表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS mrp_bom_item (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      bom_id BIGINT NOT NULL COMMENT 'BOM ID',
+      parent_id BIGINT DEFAULT 0 COMMENT '父项ID 0为一级',
+      material_id BIGINT NOT NULL COMMENT '子件物料ID',
+      material_name VARCHAR(100) NOT NULL COMMENT '子件名称',
+      specification VARCHAR(200) COMMENT '规格',
+      unit VARCHAR(20) COMMENT '单位',
+      quantity DECIMAL(12,2) NOT NULL COMMENT '用量',
+      loss_rate DECIMAL(5,2) DEFAULT 0 COMMENT '损耗率%',
+      level TINYINT NOT NULL DEFAULT 1 COMMENT '层级',
+      remark TEXT,
+      INDEX idx_bom_id (bom_id),
+      INDEX idx_parent_id (parent_id),
+      INDEX idx_material_id (material_id)
+    ) ENGINE=InnoDB COMMENT='BOM明细表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS mrp_workcenter (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      workcenter_code VARCHAR(30) NOT NULL UNIQUE COMMENT '工作中心编码',
+      workcenter_name VARCHAR(100) NOT NULL COMMENT '工作中心名称',
+      workcenter_type VARCHAR(20) COMMENT '类型:加工/装配/包装',
+      capacity DECIMAL(10,2) COMMENT '标准产能',
+      capacity_unit VARCHAR(20) COMMENT '产能单位',
+      manager VARCHAR(50) COMMENT '负责人',
+      sort TINYINT NOT NULL DEFAULT 0,
+      status TINYINT NOT NULL DEFAULT 1 COMMENT '1-启用 0-停用',
+      is_deleted TINYINT NOT NULL DEFAULT 0,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      INDEX idx_workcenter_code (workcenter_code),
+      INDEX idx_status (status)
+    ) ENGINE=InnoDB COMMENT='工作中心表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS mrp_process (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      process_code VARCHAR(30) NOT NULL UNIQUE COMMENT '工序编码',
+      process_name VARCHAR(100) NOT NULL COMMENT '工序名称',
+      workcenter_id BIGINT COMMENT '工作中心ID',
+      standard_hour DECIMAL(10,2) COMMENT '标准工时(小时)',
+      standard_cost DECIMAL(12,2) COMMENT '标准成本',
+      sort TINYINT NOT NULL DEFAULT 0,
+      status TINYINT NOT NULL DEFAULT 1 COMMENT '1-启用 0-停用',
+      is_deleted TINYINT NOT NULL DEFAULT 0,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      INDEX idx_process_code (process_code),
+      INDEX idx_workcenter_id (workcenter_id),
+      INDEX idx_status (status)
+    ) ENGINE=InnoDB COMMENT='工序表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS mrp_production_plan (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      plan_no VARCHAR(30) NOT NULL UNIQUE COMMENT '计划单号',
+      plan_name VARCHAR(200) NOT NULL COMMENT '计划名称',
+      plan_type VARCHAR(20) COMMENT '计划类型:MPS主生产计划/MRP物料需求',
+      start_date DATE NOT NULL COMMENT '计划开始日期',
+      end_date DATE NOT NULL COMMENT '计划结束日期',
+      total_quantity DECIMAL(12,2) DEFAULT 0 COMMENT '计划总数量',
+      status TINYINT NOT NULL DEFAULT 1 COMMENT '状态:1-未审核 2-已审核 3-执行中 4-已完成 5-已关闭',
+      remark TEXT COMMENT '备注',
+      is_deleted TINYINT NOT NULL DEFAULT 0,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      INDEX idx_plan_no (plan_no),
+      INDEX idx_status (status)
+    ) ENGINE=InnoDB COMMENT='生产计划表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS mrp_production_plan_item (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      plan_id BIGINT NOT NULL COMMENT '计划ID',
+      product_id BIGINT NOT NULL COMMENT '产品ID',
+      product_name VARCHAR(100) NOT NULL COMMENT '产品名称',
+      specification VARCHAR(200) COMMENT '规格',
+      unit VARCHAR(20) COMMENT '单位',
+      plan_quantity DECIMAL(12,2) NOT NULL COMMENT '计划数量',
+      start_date DATE COMMENT '开始日期',
+      end_date DATE COMMENT '结束日期',
+      priority TINYINT DEFAULT 5 COMMENT '优先级 1-10',
+      remark TEXT,
+      INDEX idx_plan_id (plan_id),
+      INDEX idx_product_id (product_id)
+    ) ENGINE=InnoDB COMMENT='生产计划明细表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS mrp_work_order (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      work_order_no VARCHAR(30) NOT NULL UNIQUE COMMENT '工单号',
+      plan_id BIGINT COMMENT '生产计划ID',
+      product_id BIGINT NOT NULL COMMENT '产品ID',
+      product_name VARCHAR(100) NOT NULL COMMENT '产品名称',
+      specification VARCHAR(200) COMMENT '规格',
+      unit VARCHAR(20) COMMENT '单位',
+      plan_quantity DECIMAL(12,2) NOT NULL COMMENT '计划生产数量',
+      actual_quantity DECIMAL(12,2) DEFAULT 0 COMMENT '实际生产数量',
+      good_quantity DECIMAL(12,2) DEFAULT 0 COMMENT '合格数量',
+      bad_quantity DECIMAL(12,2) DEFAULT 0 COMMENT '不良数量',
+      bom_id BIGINT COMMENT 'BOM ID',
+      start_date DATE COMMENT '计划开工日期',
+      end_date DATE COMMENT '计划完工日期',
+      actual_start_date DATETIME COMMENT '实际开工时间',
+      actual_end_date DATETIME COMMENT '实际完工时间',
+      workcenter_id BIGINT COMMENT '生产车间ID',
+      priority TINYINT DEFAULT 5 COMMENT '优先级 1-10',
+      status TINYINT NOT NULL DEFAULT 1 COMMENT '状态:1-待排产 2-生产中 3-已完工 4-已关闭',
+      operator_id BIGINT COMMENT '负责人ID',
+      remark TEXT COMMENT '备注',
+      is_deleted TINYINT NOT NULL DEFAULT 0,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      INDEX idx_work_order_no (work_order_no),
+      INDEX idx_plan_id (plan_id),
+      INDEX idx_product_id (product_id),
+      INDEX idx_status (status)
+    ) ENGINE=InnoDB COMMENT='生产工单表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS mrp_work_order_item (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      work_order_id BIGINT NOT NULL COMMENT '工单ID',
+      material_id BIGINT NOT NULL COMMENT '物料ID',
+      material_name VARCHAR(100) NOT NULL COMMENT '物料名称',
+      specification VARCHAR(200) COMMENT '规格',
+      unit VARCHAR(20) COMMENT '单位',
+      required_quantity DECIMAL(12,2) NOT NULL COMMENT '应发数量',
+      actual_quantity DECIMAL(12,2) DEFAULT 0 COMMENT '实发数量',
+      returned_quantity DECIMAL(12,2) DEFAULT 0 COMMENT '退料数量',
+      unit_price DECIMAL(12,2) COMMENT '单价',
+      amount DECIMAL(12,2) COMMENT '金额',
+      batch_no VARCHAR(50) COMMENT '批次号',
+      remark TEXT,
+      INDEX idx_work_order_id (work_order_id),
+      INDEX idx_material_id (material_id)
+    ) ENGINE=InnoDB COMMENT='生产工单物料明细表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS mrp_work_order_process (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      work_order_id BIGINT NOT NULL COMMENT '工单ID',
+      process_id BIGINT NOT NULL COMMENT '工序ID',
+      process_name VARCHAR(100) NOT NULL COMMENT '工序名称',
+      workcenter_id BIGINT COMMENT '工作中心ID',
+      standard_hour DECIMAL(10,2) COMMENT '标准工时',
+      plan_quantity DECIMAL(12,2) NOT NULL COMMENT '计划数量',
+      input_quantity DECIMAL(12,2) DEFAULT 0 COMMENT '投入数量',
+      good_quantity DECIMAL(12,2) DEFAULT 0 COMMENT '合格数量',
+      bad_quantity DECIMAL(12,2) DEFAULT 0 COMMENT '不良数量',
+      actual_hour DECIMAL(10,2) DEFAULT 0 COMMENT '实际工时',
+      start_time DATETIME COMMENT '开始时间',
+      end_time DATETIME COMMENT '结束时间',
+      operator_id BIGINT COMMENT '操作人员ID',
+      status TINYINT NOT NULL DEFAULT 1 COMMENT '状态:1-待加工 2-加工中 3-已完工',
+      sort TINYINT NOT NULL DEFAULT 0,
+      remark TEXT,
+      INDEX idx_work_order_id (work_order_id),
+      INDEX idx_process_id (process_id),
+      INDEX idx_status (status)
+    ) ENGINE=InnoDB COMMENT='工单工序表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS mrp_picking (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      picking_no VARCHAR(30) NOT NULL UNIQUE COMMENT '领料单号',
+      work_order_id BIGINT NOT NULL COMMENT '工单ID',
+      warehouse_id BIGINT NOT NULL COMMENT '出库仓库ID',
+      picking_date DATE NOT NULL COMMENT '领料日期',
+      operator_id BIGINT COMMENT '领料人ID',
+      total_quantity DECIMAL(12,2) DEFAULT 0 COMMENT '总领料数量',
+      total_amount DECIMAL(12,2) DEFAULT 0 COMMENT '总金额',
+      status TINYINT NOT NULL DEFAULT 1 COMMENT '状态:1-待审核 2-已出库 3-已取消',
+      remark TEXT COMMENT '备注',
+      is_deleted TINYINT NOT NULL DEFAULT 0,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      INDEX idx_picking_no (picking_no),
+      INDEX idx_work_order_id (work_order_id),
+      INDEX idx_warehouse_id (warehouse_id),
+      INDEX idx_status (status)
+    ) ENGINE=InnoDB COMMENT='领料单表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS mrp_picking_item (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      picking_id BIGINT NOT NULL COMMENT '领料单ID',
+      material_id BIGINT NOT NULL COMMENT '物料ID',
+      material_name VARCHAR(100) NOT NULL COMMENT '物料名称',
+      specification VARCHAR(200) COMMENT '规格',
+      unit VARCHAR(20) COMMENT '单位',
+      required_quantity DECIMAL(12,2) NOT NULL COMMENT '应领数量',
+      actual_quantity DECIMAL(12,2) NOT NULL COMMENT '实领数量',
+      unit_price DECIMAL(12,2) COMMENT '单价',
+      amount DECIMAL(12,2) COMMENT '金额',
+      batch_no VARCHAR(50) COMMENT '批次号',
+      location_id BIGINT COMMENT '库位ID',
+      remark TEXT,
+      INDEX idx_picking_id (picking_id),
+      INDEX idx_material_id (material_id)
+    ) ENGINE=InnoDB COMMENT='领料明细表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS mrp_labor_hour (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      work_order_id BIGINT NOT NULL COMMENT '工单ID',
+      process_id BIGINT COMMENT '工序ID',
+      workcenter_id BIGINT COMMENT '工作中心ID',
+      operator_id BIGINT NOT NULL COMMENT '操作人员ID',
+      operator_name VARCHAR(50) NOT NULL COMMENT '操作人员姓名',
+      work_date DATE NOT NULL COMMENT '工作日期',
+      start_time DATETIME NOT NULL COMMENT '开始时间',
+      end_time DATETIME NOT NULL COMMENT '结束时间',
+      work_hour DECIMAL(10,2) NOT NULL COMMENT '工作时长(小时)',
+      overtime_hour DECIMAL(10,2) DEFAULT 0 COMMENT '加班时长(小时)',
+      input_quantity DECIMAL(12,2) DEFAULT 0 COMMENT '投入数量',
+      good_quantity DECIMAL(12,2) DEFAULT 0 COMMENT '合格数量',
+      bad_quantity DECIMAL(12,2) DEFAULT 0 COMMENT '不良数量',
+      cost DECIMAL(12,2) DEFAULT 0 COMMENT '人工成本',
+      remark TEXT COMMENT '备注',
+      is_deleted TINYINT NOT NULL DEFAULT 0,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      INDEX idx_work_order_id (work_order_id),
+      INDEX idx_operator_id (operator_id),
+      INDEX idx_work_date (work_date)
+    ) ENGINE=InnoDB COMMENT='工时记录表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS mrp_loss_statistics (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      stat_date DATE NOT NULL COMMENT '统计日期',
+      work_order_id BIGINT COMMENT '工单ID',
+      product_id BIGINT COMMENT '产品ID',
+      material_id BIGINT NOT NULL COMMENT '物料ID',
+      material_name VARCHAR(100) NOT NULL COMMENT '物料名称',
+      specification VARCHAR(200) COMMENT '规格',
+      unit VARCHAR(20) COMMENT '单位',
+      used_quantity DECIMAL(12,2) DEFAULT 0 COMMENT '实际用量',
+      standard_quantity DECIMAL(12,2) DEFAULT 0 COMMENT '标准用量',
+      loss_quantity DECIMAL(12,2) DEFAULT 0 COMMENT '损耗数量',
+      loss_rate DECIMAL(5,2) DEFAULT 0 COMMENT '损耗率%',
+      loss_amount DECIMAL(12,2) DEFAULT 0 COMMENT '损耗金额',
+      loss_reason VARCHAR(200) COMMENT '损耗原因',
+      INDEX idx_stat_date (stat_date),
+      INDEX idx_work_order_id (work_order_id),
+      INDEX idx_material_id (material_id)
+    ) ENGINE=InnoDB COMMENT='损耗统计表'
+  `)
+
+  console.log('Inventory and Manufacturing tables created/verified')
   console.log('All tables created/verified')
 
   const [userRows] = await connection.execute('SELECT id FROM sys_user WHERE username = ?', ['admin'])
@@ -768,13 +1436,19 @@ async function initDatabase() {
     await connection.execute(
       `INSERT INTO sys_menu (parent_id, menu_name, path, component, icon, permission, menu_type, sort, visible, status) VALUES
       (0, '采购管理', '/purchase', NULL, 'ShoppingCart', '', 1, 4, 1, 1),
-      (0, '销售管理', '/sales', NULL, 'Suitcase', '', 1, 5, 1, 1)`
+      (0, '销售管理', '/sales', NULL, 'Suitcase', '', 1, 5, 1, 1),
+      (0, '库存管理', '/inventory', NULL, 'Goods', '', 1, 6, 1, 1),
+      (0, '生产制造', '/manufacturing', NULL, 'Tools', '', 1, 7, 1, 1)`
     )
 
     const [purchaseMenu] = await connection.execute('SELECT id FROM sys_menu WHERE menu_name = ? AND parent_id = 0', ['采购管理'])
     const purchaseMenuId = (purchaseMenu as any[])[0]?.id
     const [salesMenu] = await connection.execute('SELECT id FROM sys_menu WHERE menu_name = ? AND parent_id = 0', ['销售管理'])
     const salesMenuId = (salesMenu as any[])[0]?.id
+    const [inventoryMenu] = await connection.execute('SELECT id FROM sys_menu WHERE menu_name = ? AND parent_id = 0', ['库存管理'])
+    const inventoryMenuId = (inventoryMenu as any[])[0]?.id
+    const [manufacturingMenu] = await connection.execute('SELECT id FROM sys_menu WHERE menu_name = ? AND parent_id = 0', ['生产制造'])
+    const manufacturingMenuId = (manufacturingMenu as any[])[0]?.id
 
     if (purchaseMenuId) {
       await connection.execute(
@@ -803,6 +1477,42 @@ async function initDatabase() {
         (?, '收款管理', 'receipt', 'sales/receipt/index', 'Wallet', 'sales:receipt:list', 2, 8, 1, 1),
         (?, '业绩统计', 'statistics', 'sales/statistics/index', 'DataAnalysis', 'sales:statistics:view', 2, 9, 1, 1)`,
         [salesMenuId, salesMenuId, salesMenuId, salesMenuId, salesMenuId, salesMenuId, salesMenuId, salesMenuId, salesMenuId]
+      )
+    }
+
+    if (inventoryMenuId) {
+      await connection.execute(
+        `INSERT INTO sys_menu (parent_id, menu_name, path, component, icon, permission, menu_type, sort, visible, status) VALUES
+        (?, '仓库管理', 'warehouse', 'inventory/warehouse/index', 'OfficeBuilding', 'inventory:warehouse:list', 2, 1, 1, 1),
+        (?, '库位设置', 'location', 'inventory/location/index', 'Grid', 'inventory:location:list', 2, 2, 1, 1),
+        (?, '物料分类', 'category', 'inventory/category/index', 'Folder', 'inventory:category:list', 2, 3, 1, 1),
+        (?, '物料档案', 'material', 'inventory/material/index', 'Goods', 'inventory:material:list', 2, 4, 1, 1),
+        (?, '入库管理', 'stock-in', 'inventory/stock-in/index', 'Download', 'inventory:stockIn:list', 2, 5, 1, 1),
+        (?, '出库管理', 'stock-out', 'inventory/stock-out/index', 'Upload', 'inventory:stockOut:list', 2, 6, 1, 1),
+        (?, '调拨管理', 'transfer', 'inventory/transfer/index', 'SwitchButton', 'inventory:transfer:list', 2, 7, 1, 1),
+        (?, '盘点管理', 'stocktake', 'inventory/stocktake/index', 'Tickets', 'inventory:stocktake:list', 2, 8, 1, 1),
+        (?, '库存调整', 'adjustment', 'inventory/adjustment/index', 'Operation', 'inventory:adjustment:list', 2, 9, 1, 1),
+        (?, '报废管理', 'scrap', 'inventory/scrap/index', 'Delete', 'inventory:scrap:list', 2, 10, 1, 1),
+        (?, '实时库存', 'stock', 'inventory/stock/index', 'DataLine', 'inventory:stock:list', 2, 11, 1, 1),
+        (?, '库存预警', 'warning', 'inventory/warning/index', 'Warning', 'inventory:warning:view', 2, 12, 1, 1),
+        (?, '库存台账', 'ledger', 'inventory/ledger/index', 'Document', 'inventory:ledger:list', 2, 13, 1, 1)`,
+        [inventoryMenuId, inventoryMenuId, inventoryMenuId, inventoryMenuId, inventoryMenuId, inventoryMenuId, inventoryMenuId, inventoryMenuId, inventoryMenuId, inventoryMenuId, inventoryMenuId, inventoryMenuId, inventoryMenuId]
+      )
+    }
+
+    if (manufacturingMenuId) {
+      await connection.execute(
+        `INSERT INTO sys_menu (parent_id, menu_name, path, component, icon, permission, menu_type, sort, visible, status) VALUES
+        (?, '工作中心', 'workcenter', 'manufacturing/workcenter/index', 'OfficeBuilding', 'mrp:workcenter:list', 2, 1, 1, 1),
+        (?, '工序管理', 'process', 'manufacturing/process/index', 'List', 'mrp:process:list', 2, 2, 1, 1),
+        (?, 'BOM管理', 'bom', 'manufacturing/bom/index', 'Files', 'mrp:bom:list', 2, 3, 1, 1),
+        (?, '生产计划', 'plan', 'manufacturing/plan/index', 'Calendar', 'mrp:plan:list', 2, 4, 1, 1),
+        (?, '生产工单', 'work-order', 'manufacturing/work-order/index', 'Tickets', 'mrp:workOrder:list', 2, 5, 1, 1),
+        (?, '领料管理', 'picking', 'manufacturing/picking/index', 'Box', 'mrp:picking:list', 2, 6, 1, 1),
+        (?, '生产进度', 'progress', 'manufacturing/progress/index', 'TrendCharts', 'mrp:progress:view', 2, 7, 1, 1),
+        (?, '工时记录', 'labor-hour', 'manufacturing/labor-hour/index', 'Clock', 'mrp:laborHour:list', 2, 8, 1, 1),
+        (?, '损耗统计', 'loss-statistics', 'manufacturing/loss-statistics/index', 'DataAnalysis', 'mrp:loss:view', 2, 9, 1, 1)`,
+        [manufacturingMenuId, manufacturingMenuId, manufacturingMenuId, manufacturingMenuId, manufacturingMenuId, manufacturingMenuId, manufacturingMenuId, manufacturingMenuId, manufacturingMenuId]
       )
     }
 

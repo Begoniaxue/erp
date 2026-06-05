@@ -245,7 +245,157 @@ export const usePermissionStore = defineStore('permission', () => {
         ],
       }
 
-      addedRoutes.value = [dashboardRoute, purchaseRoute, salesRoute, systemRoute, logRoute]
+      const inventoryRoute: RouteRecordRaw = {
+        path: '/inventory',
+        name: 'InventoryDir',
+        meta: { title: '库存管理', icon: 'Goods' },
+        redirect: '/inventory/warehouse',
+        children: [
+          {
+            path: 'warehouse',
+            name: 'InventoryWarehouse',
+            component: () => import('@/views/inventory/warehouse/index.vue'),
+            meta: { title: '仓库管理', icon: 'OfficeBuilding', permission: 'inventory:warehouse:list' },
+          },
+          {
+            path: 'location',
+            name: 'InventoryLocation',
+            component: () => import('@/views/inventory/location/index.vue'),
+            meta: { title: '库位设置', icon: 'Grid', permission: 'inventory:location:list' },
+          },
+          {
+            path: 'category',
+            name: 'InventoryCategory',
+            component: () => import('@/views/inventory/category/index.vue'),
+            meta: { title: '物料分类', icon: 'Folder', permission: 'inventory:category:list' },
+          },
+          {
+            path: 'material',
+            name: 'InventoryMaterial',
+            component: () => import('@/views/inventory/material/index.vue'),
+            meta: { title: '物料档案', icon: 'Goods', permission: 'inventory:material:list' },
+          },
+          {
+            path: 'stock-in',
+            name: 'InventoryStockIn',
+            component: () => import('@/views/inventory/stock-in/index.vue'),
+            meta: { title: '入库管理', icon: 'Download', permission: 'inventory:stockIn:list' },
+          },
+          {
+            path: 'stock-out',
+            name: 'InventoryStockOut',
+            component: () => import('@/views/inventory/stock-out/index.vue'),
+            meta: { title: '出库管理', icon: 'Upload', permission: 'inventory:stockOut:list' },
+          },
+          {
+            path: 'transfer',
+            name: 'InventoryTransfer',
+            component: () => import('@/views/inventory/transfer/index.vue'),
+            meta: { title: '调拨管理', icon: 'SwitchButton', permission: 'inventory:transfer:list' },
+          },
+          {
+            path: 'stocktake',
+            name: 'InventoryStocktake',
+            component: () => import('@/views/inventory/stocktake/index.vue'),
+            meta: { title: '盘点管理', icon: 'Tickets', permission: 'inventory:stocktake:list' },
+          },
+          {
+            path: 'adjustment',
+            name: 'InventoryAdjustment',
+            component: () => import('@/views/inventory/adjustment/index.vue'),
+            meta: { title: '库存调整', icon: 'Operation', permission: 'inventory:adjustment:list' },
+          },
+          {
+            path: 'scrap',
+            name: 'InventoryScrap',
+            component: () => import('@/views/inventory/scrap/index.vue'),
+            meta: { title: '报废管理', icon: 'Delete', permission: 'inventory:scrap:list' },
+          },
+          {
+            path: 'stock',
+            name: 'InventoryStock',
+            component: () => import('@/views/inventory/stock/index.vue'),
+            meta: { title: '实时库存', icon: 'DataLine', permission: 'inventory:stock:list' },
+          },
+          {
+            path: 'warning',
+            name: 'InventoryWarning',
+            component: () => import('@/views/inventory/warning/index.vue'),
+            meta: { title: '库存预警', icon: 'Warning', permission: 'inventory:warning:view' },
+          },
+          {
+            path: 'ledger',
+            name: 'InventoryLedger',
+            component: () => import('@/views/inventory/ledger/index.vue'),
+            meta: { title: '库存台账', icon: 'Document', permission: 'inventory:ledger:list' },
+          },
+        ],
+      }
+
+      const manufacturingRoute: RouteRecordRaw = {
+        path: '/manufacturing',
+        name: 'ManufacturingDir',
+        meta: { title: '生产制造', icon: 'Tools' },
+        redirect: '/manufacturing/workcenter',
+        children: [
+          {
+            path: 'workcenter',
+            name: 'ManufacturingWorkcenter',
+            component: () => import('@/views/manufacturing/workcenter/index.vue'),
+            meta: { title: '工作中心', icon: 'OfficeBuilding', permission: 'mrp:workcenter:list' },
+          },
+          {
+            path: 'process',
+            name: 'ManufacturingProcess',
+            component: () => import('@/views/manufacturing/process/index.vue'),
+            meta: { title: '工序管理', icon: 'List', permission: 'mrp:process:list' },
+          },
+          {
+            path: 'bom',
+            name: 'ManufacturingBom',
+            component: () => import('@/views/manufacturing/bom/index.vue'),
+            meta: { title: 'BOM管理', icon: 'Files', permission: 'mrp:bom:list' },
+          },
+          {
+            path: 'plan',
+            name: 'ManufacturingPlan',
+            component: () => import('@/views/manufacturing/plan/index.vue'),
+            meta: { title: '生产计划', icon: 'Calendar', permission: 'mrp:plan:list' },
+          },
+          {
+            path: 'work-order',
+            name: 'ManufacturingWorkOrder',
+            component: () => import('@/views/manufacturing/work-order/index.vue'),
+            meta: { title: '生产工单', icon: 'Tickets', permission: 'mrp:workOrder:list' },
+          },
+          {
+            path: 'picking',
+            name: 'ManufacturingPicking',
+            component: () => import('@/views/manufacturing/picking/index.vue'),
+            meta: { title: '领料管理', icon: 'Box', permission: 'mrp:picking:list' },
+          },
+          {
+            path: 'progress',
+            name: 'ManufacturingProgress',
+            component: () => import('@/views/manufacturing/progress/index.vue'),
+            meta: { title: '生产进度', icon: 'TrendCharts', permission: 'mrp:progress:view' },
+          },
+          {
+            path: 'labor-hour',
+            name: 'ManufacturingLaborHour',
+            component: () => import('@/views/manufacturing/labor-hour/index.vue'),
+            meta: { title: '工时记录', icon: 'Clock', permission: 'mrp:laborHour:list' },
+          },
+          {
+            path: 'loss-statistics',
+            name: 'ManufacturingLossStatistics',
+            component: () => import('@/views/manufacturing/loss-statistics/index.vue'),
+            meta: { title: '损耗统计', icon: 'DataAnalysis', permission: 'mrp:loss:view' },
+          },
+        ],
+      }
+
+      addedRoutes.value = [dashboardRoute, purchaseRoute, salesRoute, inventoryRoute, manufacturingRoute, systemRoute, logRoute]
       isRoutesLoaded.value = true
       return addedRoutes.value
     } catch {
