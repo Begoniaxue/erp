@@ -57,3 +57,7 @@ export async function getLaborHourStatistics(
 ) {
   return laborHourRepo.getLaborHourStatistics(workOrderId, operatorId, startDate, endDate)
 }
+
+export async function updateLaborHourStatus(id: number, status: number) {
+  return laborHourRepo.updateLaborHour(id, { is_deleted: status === 0 ? 1 : 0 })
+}

@@ -270,10 +270,39 @@ router.get('/stock/:id', rbacMiddleware('inventory:stock:list'), async (req: Req
   }
 })
 
+router.get('/stock/export', rbacMiddleware('inventory:stock:list'), async (_req: Request, res: Response): Promise<void> => {
+  try {
+    const list = await inventoryService.exportStock()
+    success(res, list)
+  } catch (error: any) {
+    fail(res, error.message)
+  }
+})
+
 router.get('/warnings', rbacMiddleware('inventory:warning:list'), async (_req: Request, res: Response): Promise<void> => {
   try {
     const list = await inventoryService.getStockWarningList()
     success(res, list)
+  } catch (error: any) {
+    fail(res, error.message)
+  }
+})
+
+router.get('/warnings/:id', rbacMiddleware('inventory:warning:list'), async (req: Request, res: Response): Promise<void> => {
+  try {
+    const id = Number(req.params.id)
+    const warning = await inventoryService.getStockWarningById(id)
+    success(res, warning)
+  } catch (error: any) {
+    fail(res, error.message)
+  }
+})
+
+router.put('/warnings/:id/handle', rbacMiddleware('inventory:warning:list'), async (req: Request, res: Response): Promise<void> => {
+  try {
+    const id = Number(req.params.id)
+    await inventoryService.handleStockWarning(id, req.body)
+    success(res, null, '处理成功')
   } catch (error: any) {
     fail(res, error.message)
   }
@@ -714,6 +743,44 @@ router.delete('/scraps/:id', rbacMiddleware('inventory:scrap:delete'), async (re
 router.get('/ledgers', rbacMiddleware('inventory:ledger:list'), async (_req: Request, res: Response): Promise<void> => {
   try {
     const list = await ledgerService.getLedgerList()
+    success(res, list)
+  } catch (error: any) {
+    fail(res, error.message)
+  }
+})
+
+router.get('/ledgers/summary', rbacMiddleware('inventory:ledger:list'), async (_req: Request, res: Response): Promise<void> => {
+  try {
+    const summary = await ledgerService.getLedgerSummary()
+    success(res, summary)
+  } catch (error: any) {
+    fail(res, error.message)
+  }
+})
+
+router.get('/ledgers/export', rbacMiddleware('inventory:ledger:list'), async (_req: Request, res: Response): Promise<void> => {
+  try {
+    const list = await ledgerService.exportLedger()
+    success(res, list)
+  } catch (error: any) {
+    fail(res, error.message)
+  }
+})
+
+router.get('/ledgers/material/:materialId', rbacMiddleware('inventory:ledger:list'), async (req: Request, res: Response): Promise<void> => {
+  try {
+    const materialId = Number(req.params.materialId)
+    const list = await ledgerService.getLedgersByMaterial(materialId)
+    success(res, list)
+  } catch (error: any) {
+    fail(res, error.message)
+  }
+})
+
+router.get('/ledgers/warehouse/:warehouseId', rbacMiddleware('inventory:ledger:list'), async (req: Request, res: Response): Promise<void> => {
+  try {
+    const warehouseId = Number(req.params.warehouseId)
+    const list = await ledgerService.getLedgersByWarehouse(warehouseId)
     success(res, list)
   } catch (error: any) {
     fail(res, error.message)

@@ -1,4 +1,5 @@
 import * as mrpRepo from '../repository/mrpRepo.js'
+import * as employeeRepo from '../repository/employeeRepo.js'
 import type { WorkcenterRow, ProcessRow } from '../repository/mrpRepo.js'
 
 export async function getWorkcenterList() {
@@ -63,4 +64,17 @@ export async function updateProcess(id: number, data: Partial<ProcessRow>) {
 
 export async function deleteProcess(id: number) {
   return mrpRepo.softDeleteProcess(id)
+}
+
+export async function updateWorkcenterStatus(id: number, status: number) {
+  return mrpRepo.updateWorkcenter(id, { status })
+}
+
+export async function updateProcessStatus(id: number, status: number) {
+  return mrpRepo.updateProcess(id, { status })
+}
+
+export async function getOperatorList() {
+  const result = await employeeRepo.findEmployees({ page: 1, pageSize: 1000, status: 1 })
+  return result.list
 }

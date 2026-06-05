@@ -175,6 +175,26 @@ export async function getStockWarningList() {
   return warningList
 }
 
+export async function getStockWarningById(id: number) {
+  const stock = await inventoryRepo.findStockById(id)
+  if (!stock) return null
+  const material = await inventoryRepo.findMaterialById(stock.material_id)
+  if (!material) return null
+  let warningType = ''
+  let warningMsg = ''
+  if (stock.available_quantity <= material.min_stock) {
+    warningType = 'min_stock'
+    warningMsg = `库存低于最低库存(最低: ${material.min_stock})`
+  } else if (stock.available_quantity >= material.max_stock) {
+    warningType = 'max_stock'
+    warningMsg = `库存高于最高库存(最高: ${material.max_stock})`
+  } else if (stock.available_quantity <= material.safe_stock) {
+    warningType = 'safe_stock'
+    warningMsg = `库存低于安全库存(安全: ${material.safe_stock})`
+  }
+  return { ...stock, warning_type: warningType, warning_msg: warningMsg }
+}
+
 export async function updateStockQuantity(
   materialId: number,
   warehouseId: number,
@@ -257,4 +277,12 @@ export async function updateStockQuantity(
   })
 
   return true
+}
+
+export async function handleStockWarning(id: number, data: any) {
+  return true
+}
+
+export async function exportStock() {
+  return inventoryRepo.findAllStock()
 }

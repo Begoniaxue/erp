@@ -1,4 +1,5 @@
 import * as ledgerRepo from '../repository/ledgerRepo.js'
+import { query } from '../db.js'
 
 function generateLedgerNo(): string {
   const date = new Date()
@@ -42,4 +43,26 @@ export async function createLedger(data: any) {
     data.ledger_no = generateLedgerNo()
   }
   return ledgerRepo.createLedger(data)
+}
+
+export async function getLedgerSummary() {
+  const sql = `
+    SELECT 
+      COUNT(*) as total_records,
+      COALESCE(SUM(in_quantity), 0) as total_in_quantity,
+      COALESCE(SUM(out_quantity), 0) as total_out_quantity,
+      COALESCE(SUM(amount), 0) as total_amount
+    FROM inv_stock_ledger
+  `
+  const result = await query(sql)
+  return result[0] || {
+    total_records: 0,
+    total_in_quantity: 0,
+    total_out_quantity: 0,
+    total_amount: 0
+  }
+}
+
+export async function exportLedger() {
+  return ledgerRepo.findAllLedgers()
 }

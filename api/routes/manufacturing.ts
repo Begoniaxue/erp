@@ -62,6 +62,17 @@ router.delete('/workcenters/:id', rbacMiddleware('mrp:workcenter:delete'), async
   }
 })
 
+router.put('/workcenters/:id/status', rbacMiddleware('mrp:workcenter:edit'), async (req: Request, res: Response): Promise<void> => {
+  try {
+    const id = Number(req.params.id)
+    const { status } = req.body
+    await mrpService.updateWorkcenterStatus(id, status)
+    success(res, null, '状态更新成功')
+  } catch (error: any) {
+    fail(res, error.message)
+  }
+})
+
 router.get('/processes', rbacMiddleware('mrp:process:list'), async (_req: Request, res: Response): Promise<void> => {
   try {
     const list = await mrpService.getProcessList()
@@ -105,6 +116,17 @@ router.delete('/processes/:id', rbacMiddleware('mrp:process:delete'), async (req
     const id = Number(req.params.id)
     await mrpService.deleteProcess(id)
     success(res, null, '删除成功')
+  } catch (error: any) {
+    fail(res, error.message)
+  }
+})
+
+router.put('/processes/:id/status', rbacMiddleware('mrp:process:edit'), async (req: Request, res: Response): Promise<void> => {
+  try {
+    const id = Number(req.params.id)
+    const { status } = req.body
+    await mrpService.updateProcessStatus(id, status)
+    success(res, null, '状态更新成功')
   } catch (error: any) {
     fail(res, error.message)
   }
@@ -366,6 +388,33 @@ router.delete('/work-orders/:id', rbacMiddleware('mrp:workorder:delete'), async 
   }
 })
 
+router.get('/work-orders/progress', rbacMiddleware('mrp:workorder:list'), async (_req: Request, res: Response): Promise<void> => {
+  try {
+    const list = await workOrderService.getWorkOrderProgressList()
+    success(res, list)
+  } catch (error: any) {
+    fail(res, error.message)
+  }
+})
+
+router.get('/work-orders/statistics', rbacMiddleware('mrp:workorder:list'), async (_req: Request, res: Response): Promise<void> => {
+  try {
+    const statistics = await workOrderService.getWorkOrderStatistics()
+    success(res, statistics)
+  } catch (error: any) {
+    fail(res, error.message)
+  }
+})
+
+router.get('/operators', rbacMiddleware('mrp:workorder:list'), async (_req: Request, res: Response): Promise<void> => {
+  try {
+    const list = await mrpService.getOperatorList()
+    success(res, list)
+  } catch (error: any) {
+    fail(res, error.message)
+  }
+})
+
 router.get('/pickings', rbacMiddleware('mrp:picking:list'), async (_req: Request, res: Response): Promise<void> => {
   try {
     const list = await pickingService.getPickingList()
@@ -481,8 +530,8 @@ router.put('/labor-hours/:id', rbacMiddleware('mrp:laborhour:edit'), async (req:
 router.put('/labor-hours/:id/status', rbacMiddleware('mrp:laborhour:edit'), async (req: Request, res: Response): Promise<void> => {
   try {
     const id = Number(req.params.id)
-    const { is_deleted } = req.body
-    await laborHourService.updateLaborHour(id, { is_deleted })
+    const { status } = req.body
+    await laborHourService.updateLaborHourStatus(id, status)
     success(res, null, '状态更新成功')
   } catch (error: any) {
     fail(res, error.message)
@@ -556,6 +605,17 @@ router.delete('/loss-statistics/:id', rbacMiddleware('mrp:loss:delete'), async (
     const id = Number(req.params.id)
     await lossStatisticsService.deleteLossStatistics(id)
     success(res, null, '删除成功')
+  } catch (error: any) {
+    fail(res, error.message)
+  }
+})
+
+router.get('/loss-statistics/material-group', rbacMiddleware('mrp:loss:list'), async (req: Request, res: Response): Promise<void> => {
+  try {
+    const startDate = req.query.startDate ? String(req.query.startDate) : undefined
+    const endDate = req.query.endDate ? String(req.query.endDate) : undefined
+    const list = await lossStatisticsService.getLossMaterialGroup(startDate, endDate)
+    success(res, list)
   } catch (error: any) {
     fail(res, error.message)
   }

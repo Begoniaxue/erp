@@ -75,3 +75,7 @@ export async function getLossStatisticsSummary(
 export async function getLossStatisticsByMaterialGroup(startDate?: string, endDate?: string) {
   return lossStatisticsRepo.getLossStatisticsByMaterialGroup(startDate, endDate)
 }
+
+export async function getLossMaterialGroup(startDate?: string, endDate?: string) {
+  return lossStatisticsRepo.getLossStatisticsByMaterialGroup(startDate, endDate)
+}

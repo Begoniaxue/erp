@@ -1,5 +1,6 @@
 import * as workOrderRepo from '../repository/workOrderRepo.js'
 import * as stockInRepo from '../repository/stockInRepo.js'
+import { query } from '../db.js'
 import type { WorkOrderRow, WorkOrderItemRow, WorkOrderProcessRow } from '../repository/workOrderRepo.js'
 import type { StockInRow, StockInItemRow } from '../repository/stockInRepo.js'
 
@@ -217,4 +218,52 @@ export async function completeWorkOrder(
   await workOrderRepo.updateWorkOrderStatus(workOrderId, 3)
 
   return { stockInId, workOrderId }
+}
+
+export async function getWorkOrderProgressList() {
+  const workOrders = await workOrderRepo.findAllWorkOrders()
+  const result = []
+  for (const wo of workOrders) {
+    const processes = await workOrderRepo.findWorkOrderProcesses(wo.id)
+    const totalProcesses = processes.length
+    const completedProcesses = processes.filter(p => p.status === 3).length
+    const progressPercent = totalProcesses > 0 ? Math.round((completedProcesses / totalProcesses) * 100) : 0
+    result.push({
+      ...wo,
+      total_processes: totalProcesses,
+      completed_processes: completedProcesses,
+      progress_percent: progressPercent,
+      processes
+    })
+  }
+  return result
+}
+
+export async function getWorkOrderStatistics() {
+  const sql = `
+    SELECT 
+      COUNT(*) as total,
+      SUM(CASE WHEN status = 1 THEN 1 ELSE 0 END) as pending,
+      SUM(CASE WHEN status = 2 THEN 1 ELSE 0 END) as in_progress,
+      SUM(CASE WHEN status = 3 THEN 1 ELSE 0 END) as completed,
+      SUM(CASE WHEN status = 4 THEN 1 ELSE 0 END) as cancelled,
+      COALESCE(SUM(plan_quantity), 0) as total_plan_quantity,
+      COALESCE(SUM(actual_quantity), 0) as total_actual_quantity,
+      COALESCE(SUM(good_quantity), 0) as total_good_quantity,
+      COALESCE(SUM(bad_quantity), 0) as total_bad_quantity
+    FROM mrp_work_order 
+    WHERE is_deleted = 0
+  `
+  const result = await query(sql)
+  return result[0] || {
+    total: 0,
+    pending: 0,
+    in_progress: 0,
+    completed: 0,
+    cancelled: 0,
+    total_plan_quantity: 0,
+    total_actual_quantity: 0,
+    total_good_quantity: 0,
+    total_bad_quantity: 0
+  }
 }

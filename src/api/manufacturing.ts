@@ -144,21 +144,21 @@ export function deleteBom(id: number) {
 
 export function getProductionPlanList() {
   return request({
-    url: '/api/manufacturing/production-plans',
+    url: '/api/manufacturing/plans',
     method: 'get'
   })
 }
 
 export function getProductionPlanById(id: number) {
   return request({
-    url: `/api/manufacturing/production-plans/${id}`,
+    url: `/api/manufacturing/plans/${id}`,
     method: 'get'
   })
 }
 
 export function createProductionPlan(data: any, items: any[]) {
   return request({
-    url: '/api/manufacturing/production-plans',
+    url: '/api/manufacturing/plans',
     method: 'post',
     data: { data, items }
   })
@@ -166,7 +166,7 @@ export function createProductionPlan(data: any, items: any[]) {
 
 export function updateProductionPlan(id: number, data: any, items: any[]) {
   return request({
-    url: `/api/manufacturing/production-plans/${id}`,
+    url: `/api/manufacturing/plans/${id}`,
     method: 'put',
     data: { data, items }
   })
@@ -174,7 +174,7 @@ export function updateProductionPlan(id: number, data: any, items: any[]) {
 
 export function updateProductionPlanStatus(id: number, status: number) {
   return request({
-    url: `/api/manufacturing/production-plans/${id}/status`,
+    url: `/api/manufacturing/plans/${id}/status`,
     method: 'put',
     data: { status }
   })
@@ -182,7 +182,7 @@ export function updateProductionPlanStatus(id: number, status: number) {
 
 export function deleteProductionPlan(id: number) {
   return request({
-    url: `/api/manufacturing/production-plans/${id}`,
+    url: `/api/manufacturing/plans/${id}`,
     method: 'delete'
   })
 }
@@ -241,8 +241,8 @@ export function completeWorkOrder(id: number) {
 
 export function updateWorkOrderProcess(id: number, data: any) {
   return request({
-    url: `/api/manufacturing/work-orders/${id}/process`,
-    method: 'put',
+    url: `/api/manufacturing/work-orders/${id}/process-update`,
+    method: 'post',
     data
   })
 }

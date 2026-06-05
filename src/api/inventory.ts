@@ -47,21 +47,21 @@ export function deleteWarehouse(id: number) {
 
 export function getWarehouseLocationList() {
   return request({
-    url: '/api/inventory/warehouse-locations',
+    url: '/api/inventory/locations',
     method: 'get'
   })
 }
 
 export function getWarehouseLocationById(id: number) {
   return request({
-    url: `/api/inventory/warehouse-locations/${id}`,
+    url: `/api/inventory/locations/${id}`,
     method: 'get'
   })
 }
 
 export function createWarehouseLocation(data: any) {
   return request({
-    url: '/api/inventory/warehouse-locations',
+    url: '/api/inventory/locations',
     method: 'post',
     data
   })
@@ -69,7 +69,7 @@ export function createWarehouseLocation(data: any) {
 
 export function updateWarehouseLocation(id: number, data: any) {
   return request({
-    url: `/api/inventory/warehouse-locations/${id}`,
+    url: `/api/inventory/locations/${id}`,
     method: 'put',
     data
   })
@@ -77,7 +77,7 @@ export function updateWarehouseLocation(id: number, data: any) {
 
 export function updateWarehouseLocationStatus(id: number, status: number) {
   return request({
-    url: `/api/inventory/warehouse-locations/${id}/status`,
+    url: `/api/inventory/locations/${id}/status`,
     method: 'put',
     data: { status }
   })
@@ -85,28 +85,28 @@ export function updateWarehouseLocationStatus(id: number, status: number) {
 
 export function deleteWarehouseLocation(id: number) {
   return request({
-    url: `/api/inventory/warehouse-locations/${id}`,
+    url: `/api/inventory/locations/${id}`,
     method: 'delete'
   })
 }
 
 export function getMaterialCategoryList() {
   return request({
-    url: '/api/inventory/material-categories',
+    url: '/api/inventory/categories',
     method: 'get'
   })
 }
 
 export function getMaterialCategoryById(id: number) {
   return request({
-    url: `/api/inventory/material-categories/${id}`,
+    url: `/api/inventory/categories/${id}`,
     method: 'get'
   })
 }
 
 export function createMaterialCategory(data: any) {
   return request({
-    url: '/api/inventory/material-categories',
+    url: '/api/inventory/categories',
     method: 'post',
     data
   })
@@ -114,7 +114,7 @@ export function createMaterialCategory(data: any) {
 
 export function updateMaterialCategory(id: number, data: any) {
   return request({
-    url: `/api/inventory/material-categories/${id}`,
+    url: `/api/inventory/categories/${id}`,
     method: 'put',
     data
   })
@@ -122,7 +122,7 @@ export function updateMaterialCategory(id: number, data: any) {
 
 export function updateMaterialCategoryStatus(id: number, status: number) {
   return request({
-    url: `/api/inventory/material-categories/${id}/status`,
+    url: `/api/inventory/categories/${id}/status`,
     method: 'put',
     data: { status }
   })
@@ -130,7 +130,7 @@ export function updateMaterialCategoryStatus(id: number, status: number) {
 
 export function deleteMaterialCategory(id: number) {
   return request({
-    url: `/api/inventory/material-categories/${id}`,
+    url: `/api/inventory/categories/${id}`,
     method: 'delete'
   })
 }
@@ -182,7 +182,7 @@ export function deleteMaterial(id: number) {
 
 export function getStockList(params?: any) {
   return request({
-    url: '/api/inventory/stocks',
+    url: '/api/inventory/stock',
     method: 'get',
     params
   })
@@ -190,7 +190,7 @@ export function getStockList(params?: any) {
 
 export function getStockWarningList(params?: any) {
   return request({
-    url: '/api/inventory/stock-warnings',
+    url: '/api/inventory/warnings',
     method: 'get',
     params
   })
@@ -198,14 +198,14 @@ export function getStockWarningList(params?: any) {
 
 export function getStockWarningById(id: number) {
   return request({
-    url: `/api/inventory/stock-warnings/${id}`,
+    url: `/api/inventory/warnings/${id}`,
     method: 'get'
   })
 }
 
 export function handleStockWarning(id: number, data: any) {
   return request({
-    url: `/api/inventory/stock-warnings/${id}/handle`,
+    url: `/api/inventory/warnings/${id}/handle`,
     method: 'put',
     data
   })
@@ -222,7 +222,7 @@ export function exportLedger(params?: any) {
 
 export function exportStock(params?: any) {
   return request({
-    url: '/api/inventory/stocks/export',
+    url: '/api/inventory/stock/export',
     method: 'get',
     params,
     responseType: 'blob'
