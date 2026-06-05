@@ -31,6 +31,7 @@ app.use(express.json({ limit: '10mb' }))
 app.use(express.urlencoded({ extended: true, limit: '10mb' }))
 
 app.use(signVerifyMiddleware)
+app.use(operationLogMiddleware)
 
 app.use('/uploads', express.static(path.resolve(process.cwd(), 'uploads')))
 
@@ -49,8 +50,6 @@ app.use('/api/manufacturing', manufacturingRoutes)
 app.use('/api/health', (_req: Request, res: Response): void => {
   res.status(200).json({ success: true, message: 'ok' })
 })
-
-app.use(operationLogMiddleware)
 
 app.use((error: Error, _req: Request, res: Response, _next: NextFunction) => {
   console.error('Server error:', error)
