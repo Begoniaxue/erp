@@ -5,8 +5,32 @@ function nvl(v: any): any {
   return v
 }
 
+const DATE_FIELDS = new Set([
+  'receivable_date', 'due_date', 'payable_date', 'payment_date',
+  'expense_date', 'voucher_date', 'audited_at', 'posted_at',
+])
+
+function nvlByField(field: string, v: any): any {
+  if (DATE_FIELDS.has(field)) return nvlDate(v)
+  return nvl(v)
+}
+
 function nvlDate(v: any): any {
   if (!v || v === '' || v === null || v === undefined) return null
+  if (typeof v === 'string') {
+    if (v.includes('T')) {
+      return v.slice(0, 10)
+    }
+    if (v.length > 10 && v.match(/^\d{4}-\d{2}-\d{2}/)) {
+      return v.slice(0, 10)
+    }
+  }
+  if (v instanceof Date) {
+    const y = v.getFullYear()
+    const m = String(v.getMonth() + 1).padStart(2, '0')
+    const d = String(v.getDate()).padStart(2, '0')
+    return `${y}-${m}-${d}`
+  }
   return v
 }
 
@@ -221,7 +245,7 @@ export async function findBankAccountById(id: number): Promise<BankAccountRow | 
 export async function createBankAccount(data: Partial<BankAccountRow>): Promise<number> {
   const entries = Object.entries(data).filter(([, v]) => v !== undefined)
   const fields = entries.map(([k]) => k)
-  const values = entries.map(([, v]) => nvl(v))
+  const values = entries.map(([k, v]) => nvlByField(k, v))
   const placeholders = fields.map(() => '?').join(', ')
   return insert(`INSERT INTO fin_bank_account (${fields.join(', ')}) VALUES (${placeholders})`, values)
 }
@@ -230,7 +254,7 @@ export async function updateBankAccount(id: number, data: Partial<BankAccountRow
   const entries = Object.entries(data).filter(([, v]) => v !== undefined)
   const sets = entries.map(([k]) => `${k} = ?`).join(', ')
   if (!sets) return 0
-  const values = entries.map(([, v]) => nvl(v))
+  const values = entries.map(([k, v]) => nvlByField(k, v))
   values.push(id)
   return update(`UPDATE fin_bank_account SET ${sets} WHERE id = ?`, values)
 }
@@ -254,7 +278,7 @@ export async function findFinanceAccountByCode(accountCode: string): Promise<Fin
 export async function createFinanceAccount(data: Partial<FinanceAccountRow>): Promise<number> {
   const entries = Object.entries(data).filter(([, v]) => v !== undefined)
   const fields = entries.map(([k]) => k)
-  const values = entries.map(([, v]) => nvl(v))
+  const values = entries.map(([k, v]) => nvlByField(k, v))
   const placeholders = fields.map(() => '?').join(', ')
   return insert(`INSERT INTO fin_account (${fields.join(', ')}) VALUES (${placeholders})`, values)
 }
@@ -263,7 +287,7 @@ export async function updateFinanceAccount(id: number, data: Partial<FinanceAcco
   const entries = Object.entries(data).filter(([, v]) => v !== undefined)
   const sets = entries.map(([k]) => `${k} = ?`).join(', ')
   if (!sets) return 0
-  const values = entries.map(([, v]) => nvl(v))
+  const values = entries.map(([k, v]) => nvlByField(k, v))
   values.push(id)
   return update(`UPDATE fin_account SET ${sets} WHERE id = ?`, values)
 }
@@ -313,7 +337,7 @@ export async function updateReceivable(id: number, data: Partial<ReceivableRow>)
   const entries = Object.entries(data).filter(([, v]) => v !== undefined)
   const sets = entries.map(([k]) => `${k} = ?`).join(', ')
   if (!sets) return 0
-  const values = entries.map(([, v]) => nvl(v))
+  const values = entries.map(([k, v]) => nvlByField(k, v))
   values.push(id)
   return update(`UPDATE fin_receivable SET ${sets} WHERE id = ?`, values)
 }
@@ -371,7 +395,7 @@ export async function updatePayable(id: number, data: Partial<PayableRow>): Prom
   const entries = Object.entries(data).filter(([, v]) => v !== undefined)
   const sets = entries.map(([k]) => `${k} = ?`).join(', ')
   if (!sets) return 0
-  const values = entries.map(([, v]) => nvl(v))
+  const values = entries.map(([k, v]) => nvlByField(k, v))
   values.push(id)
   return update(`UPDATE fin_payable SET ${sets} WHERE id = ?`, values)
 }
@@ -444,7 +468,7 @@ export async function updatePayment(id: number, data: Partial<PaymentRow>): Prom
   const entries = Object.entries(data).filter(([, v]) => v !== undefined)
   const sets = entries.map(([k]) => `${k} = ?`).join(', ')
   if (!sets) return 0
-  const values = entries.map(([, v]) => nvl(v))
+  const values = entries.map(([k, v]) => nvlByField(k, v))
   values.push(id)
   return update(`UPDATE fin_payment SET ${sets} WHERE id = ?`, values)
 }
@@ -468,7 +492,7 @@ export async function findExpenseCategoryById(id: number): Promise<ExpenseCatego
 export async function createExpenseCategory(data: Partial<ExpenseCategoryRow>): Promise<number> {
   const entries = Object.entries(data).filter(([, v]) => v !== undefined)
   const fields = entries.map(([k]) => k)
-  const values = entries.map(([, v]) => nvl(v))
+  const values = entries.map(([k, v]) => nvlByField(k, v))
   const placeholders = fields.map(() => '?').join(', ')
   return insert(`INSERT INTO fin_expense_category (${fields.join(', ')}) VALUES (${placeholders})`, values)
 }
@@ -477,7 +501,7 @@ export async function updateExpenseCategory(id: number, data: Partial<ExpenseCat
   const entries = Object.entries(data).filter(([, v]) => v !== undefined)
   const sets = entries.map(([k]) => `${k} = ?`).join(', ')
   if (!sets) return 0
-  const values = entries.map(([, v]) => nvl(v))
+  const values = entries.map(([k, v]) => nvlByField(k, v))
   values.push(id)
   return update(`UPDATE fin_expense_category SET ${sets} WHERE id = ?`, values)
 }
@@ -578,7 +602,7 @@ export async function updateDailyExpense(id: number, data: Partial<DailyExpenseR
   const entries = Object.entries(data).filter(([, v]) => v !== undefined)
   const sets = entries.map(([k]) => `${k} = ?`).join(', ')
   if (!sets) return 0
-  const values = entries.map(([, v]) => nvl(v))
+  const values = entries.map(([k, v]) => nvlByField(k, v))
   values.push(id)
   return update(`UPDATE fin_daily_expense SET ${sets} WHERE id = ?`, values)
 }
