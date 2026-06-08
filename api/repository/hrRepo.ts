@@ -20,8 +20,6 @@ export interface PositionLevelRow {
   id: number
   level_code: string
   level_name: string
-  position_id: number | null
-  position_name?: string
   level_order: number
   level?: number
   salary_min?: number
@@ -143,8 +141,7 @@ export interface ApprovalNodeRow {
   node_code: string
   node_name: string
   node_type: string
-  node_order: number
-  sort?: number
+  sort: number
   approve_type: string
   approver_type?: string
   approve_role: string
@@ -154,8 +151,6 @@ export interface ApprovalNodeRow {
   approver_position_ids?: number[]
   condition_expr: string
   remark?: string
-  is_deleted: number
-  created_at: string
 }
 
 export interface ApprovalInstanceRow {
@@ -282,9 +277,8 @@ export async function softDeletePosition(id: number): Promise<number> {
 
 export async function findAllPositionLevels(params?: any): Promise<any[]> {
   let sql = `
-    SELECT l.*, p.position_name 
+    SELECT l.* 
     FROM hr_position_level l 
-    LEFT JOIN hr_position p ON l.position_id = p.id 
     WHERE l.is_deleted = 0
   `
   const values: any[] = []
@@ -348,7 +342,6 @@ export async function createPositionLevel(data: any): Promise<number> {
   const dbData: any = {
     level_code: data.level_code,
     level_name: data.level_name,
-    position_id: data.position_id || null,
     level_order: data.level || data.level_order || 0,
     description: data.description || '',
     sort: data.sort || 0,
@@ -367,7 +360,6 @@ export async function updatePositionLevel(id: number, data: any): Promise<number
   const dbData: any = {}
   if (data.level_code !== undefined) dbData.level_code = data.level_code
   if (data.level_name !== undefined) dbData.level_name = data.level_name
-  if (data.position_id !== undefined) dbData.position_id = data.position_id
   if (data.level !== undefined || data.level_order !== undefined) {
     dbData.level_order = data.level ?? data.level_order
   }
@@ -380,6 +372,7 @@ export async function updatePositionLevel(id: number, data: any): Promise<number
     const max = data.salary_max ?? current?.salary_max ?? 0
     dbData.salary_range = `${min}-${max}`
   }
+  if (Object.keys(dbData).length === 0) return 0
   const fields = Object.keys(dbData).map(f => `${f} = ?`).join(', ')
   const values = [...Object.values(dbData), id]
   return update(`UPDATE hr_position_level SET ${fields} WHERE id = ?`, values)
@@ -454,7 +447,7 @@ export async function findEmployeeDetailByEmpId(empId: number): Promise<any | nu
   const sql = `
     SELECT 
       e.id, e.emp_no, e.emp_name, e.gender, e.phone, e.email, e.dept_id, 
-      e.position, e.hire_date, e.regular_date, e.status, e.supervisor_id,
+      e.position, e.hire_date, e.status,
       d.dept_name,
       ed.id as detail_id, ed.employee_id, ed.position_id, ed.position_level_id,
       ed.birth_date, ed.id_card, ed.nationality, ed.education, ed.major,
@@ -893,7 +886,7 @@ export async function findAllApprovalFlows(params?: any): Promise<any> {
   let sql = `
     SELECT f.*, COUNT(n.id) as node_count 
     FROM hr_approval_flow f 
-    LEFT JOIN hr_approval_node n ON f.id = n.flow_id AND n.is_deleted = 0
+    LEFT JOIN hr_approval_node n ON f.id = n.flow_id 
     WHERE f.is_deleted = 0
   `
   const values: any[] = []
@@ -919,11 +912,11 @@ export async function findAllApprovalFlows(params?: any): Promise<any> {
 export async function findApprovalFlowById(id: number): Promise<any | null> {
   const flow = await queryOne<ApprovalFlowRow>('SELECT * FROM hr_approval_flow WHERE id = ? AND is_deleted = 0', [id])
   if (!flow) return null
-  const nodes = await query<ApprovalNodeRow>('SELECT * FROM hr_approval_node WHERE flow_id = ? AND is_deleted = 0 ORDER BY sort ASC, node_order ASC', [id])
+  const nodes = await query<ApprovalNodeRow>('SELECT * FROM hr_approval_node WHERE flow_id = ? ORDER BY sort ASC', [id])
   const processedNodes = nodes.map((n: any) => ({
     ...n,
     approver_ids: n.approve_emp_id ? [n.approve_emp_id] : [],
-    sort: n.sort || n.node_order || 0
+    sort: n.sort || 0
   }))
   return { ...flow, nodes: processedNodes }
 }
@@ -968,16 +961,15 @@ export async function updateApprovalFlow(id: number, data: any): Promise<number>
 }
 
 export async function softDeleteApprovalFlow(id: number): Promise<number> {
-  await update('UPDATE hr_approval_node SET is_deleted = 1 WHERE flow_id = ?', [id])
   return update('UPDATE hr_approval_flow SET is_deleted = 1 WHERE id = ?', [id])
 }
 
 export async function findApprovalNodesByFlowId(flowId: number): Promise<any[]> {
-  const nodes = await query<ApprovalNodeRow>('SELECT * FROM hr_approval_node WHERE flow_id = ? AND is_deleted = 0 ORDER BY sort ASC, node_order ASC', [flowId])
+  const nodes = await query<ApprovalNodeRow>('SELECT * FROM hr_approval_node WHERE flow_id = ? ORDER BY sort ASC', [flowId])
   return nodes.map((n: any) => ({
     ...n,
     approver_ids: n.approve_emp_id ? [n.approve_emp_id] : [],
-    sort: n.sort || n.node_order || 0
+    sort: n.sort || 0
   }))
 }
 
@@ -994,14 +986,12 @@ async function createApprovalNodeForFlow(flowId: number, node: any): Promise<num
     node_code: node.node_code || `NODE${Date.now()}`,
     node_name: node.node_name || '',
     node_type: node.node_type || 'approve',
-    node_order: node.sort || node.node_order || 0,
     sort: node.sort || node.node_order || 0,
     approve_type: node.approver_type || 'employee',
     approve_role: node.approve_role || '',
     approve_emp_id: firstApproverId,
     approve_emp_name: approverName,
-    condition_expr: node.condition_expr || node.remark || '',
-    is_deleted: 0
+    condition_expr: node.condition_expr || node.remark || ''
   }
   const fields = Object.keys(dbData)
   const values = Object.values(dbData)
@@ -1018,8 +1008,9 @@ export async function updateApprovalNode(id: number, data: any): Promise<number>
   if (data.node_code !== undefined) dbData.node_code = data.node_code
   if (data.node_name !== undefined) dbData.node_name = data.node_name
   if (data.node_type !== undefined) dbData.node_type = data.node_type
-  if (data.node_order !== undefined) dbData.node_order = data.node_order
-  if (data.sort !== undefined) dbData.sort = data.sort
+  if (data.sort !== undefined || data.node_order !== undefined) {
+    dbData.sort = data.sort ?? data.node_order
+  }
   if (data.approver_type !== undefined) dbData.approve_type = data.approver_type
   if (data.approve_role !== undefined) dbData.approve_role = data.approve_role
   if (data.approver_ids !== undefined) {
@@ -1042,7 +1033,7 @@ export async function updateApprovalNode(id: number, data: any): Promise<number>
 }
 
 export async function softDeleteApprovalNode(id: number): Promise<number> {
-  return update('UPDATE hr_approval_node SET is_deleted = 1 WHERE id = ?', [id])
+  return update('DELETE FROM hr_approval_node WHERE id = ?', [id])
 }
 
 export async function findMyApprovalInstances(applicantId: number, params?: any): Promise<any> {
@@ -1088,7 +1079,7 @@ export async function findApprovalInstancesTodo(approverId: number, params?: any
       n.approve_role,
       e.emp_name as applicant_name_real
     FROM hr_approval_instance i
-    INNER JOIN hr_approval_node n ON i.current_node_id = n.id AND n.is_deleted = 0
+    INNER JOIN hr_approval_node n ON i.current_node_id = n.id
     LEFT JOIN sys_employee e ON i.applicant_id = e.id
     WHERE i.is_deleted = 0 AND i.status IN (1, 2)
     AND (
