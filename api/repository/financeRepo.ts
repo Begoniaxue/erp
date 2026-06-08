@@ -1,7 +1,13 @@
 import { query, queryOne, insert, update } from '../db.js'
 
 function nvl(v: any): any {
-  return v === undefined ? null : v
+  if (v === undefined || v === null || v === '') return null
+  return v
+}
+
+function nvlDate(v: any): any {
+  if (!v || v === '' || v === null || v === undefined) return null
+  return v
 }
 
 function genNo(prefix: string): string {
@@ -281,8 +287,8 @@ export async function findReceivableById(id: number): Promise<ReceivableRow | nu
 
 export async function createReceivable(data: Partial<ReceivableRow>): Promise<number> {
   const receivableNo = data.receivable_no || genNo('AR')
-  const receivedAmount = data.received_amount || data.paid_amount || 0
-  const totalAmount = data.total_amount || 0
+  const receivedAmount = data.received_amount ?? data.paid_amount ?? 0
+  const totalAmount = data.total_amount ?? 0
   const remainingAmount = data.remaining_amount ?? data.unpaid_amount ?? (totalAmount - receivedAmount)
   return insert(
     'INSERT INTO fin_receivable (receivable_no, customer_id, customer_name, order_id, order_no, receivable_date, due_date, total_amount, received_amount, remaining_amount, status, remark) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
@@ -292,8 +298,8 @@ export async function createReceivable(data: Partial<ReceivableRow>): Promise<nu
       nvl(data.customer_name),
       nvl(data.order_id),
       nvl(data.order_no),
-      nvl(data.receivable_date || data.due_date),
-      nvl(data.due_date || data.receivable_date),
+      nvlDate(data.receivable_date || data.due_date),
+      nvlDate(data.due_date || data.receivable_date),
       totalAmount,
       receivedAmount,
       remainingAmount,
@@ -339,8 +345,8 @@ export async function findPayableById(id: number): Promise<PayableRow | null> {
 
 export async function createPayable(data: Partial<PayableRow>): Promise<number> {
   const payableNo = data.payable_no || genNo('AP')
-  const paidAmount = data.paid_amount || 0
-  const totalAmount = data.total_amount || 0
+  const paidAmount = data.paid_amount ?? 0
+  const totalAmount = data.total_amount ?? 0
   const remainingAmount = data.remaining_amount ?? (totalAmount - paidAmount)
   return insert(
     'INSERT INTO fin_payable (payable_no, supplier_id, supplier_name, order_id, order_no, payable_date, due_date, total_amount, paid_amount, remaining_amount, status, remark) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
@@ -350,8 +356,8 @@ export async function createPayable(data: Partial<PayableRow>): Promise<number> 
       nvl(data.supplier_name),
       nvl(data.order_id),
       nvl(data.order_no),
-      nvl(data.payable_date || data.due_date),
-      nvl(data.due_date || data.payable_date),
+      nvlDate(data.payable_date || data.due_date),
+      nvlDate(data.due_date || data.payable_date),
       totalAmount,
       paidAmount,
       remainingAmount,
@@ -415,7 +421,7 @@ export async function createPayment(data: Partial<PaymentRow>): Promise<number> 
     [
       paymentNo,
       nvl(paymentType),
-      nvl(data.payment_date),
+      nvlDate(data.payment_date),
       nvl(data.related_type),
       nvl(data.related_id),
       nvl(data.related_no),
@@ -424,7 +430,7 @@ export async function createPayment(data: Partial<PaymentRow>): Promise<number> 
       nvl(data.customer_id),
       nvl(data.supplier_id),
       nvl(data.bank_account_id),
-      data.amount || 0,
+      data.amount ?? 0,
       nvl(data.payment_method),
       nvl(data.operator_id),
       nvl(data.operator_name || data.operator),
@@ -508,8 +514,8 @@ export async function createExpense(data: Partial<ExpenseRow>, items: ExpenseIte
       data.title,
       nvl(data.applicant_id),
       nvl(data.dept_id),
-      nvl(data.expense_date),
-      data.total_amount || 0,
+      nvlDate(data.expense_date),
+      data.total_amount ?? 0,
       data.status || 1,
       nvl(data.remark)
     ]
@@ -517,7 +523,7 @@ export async function createExpense(data: Partial<ExpenseRow>, items: ExpenseIte
   for (const item of items) {
     await insert(
       'INSERT INTO fin_expense_item (expense_id, category_id, category_name, expense_date, amount, description) VALUES (?, ?, ?, ?, ?, ?)',
-      [expenseId, nvl(item.category_id), nvl(item.category_name), nvl(item.expense_date), item.amount || 0, nvl(item.description)]
+      [expenseId, nvl(item.category_id), nvl(item.category_name), nvlDate(item.expense_date), item.amount ?? 0, nvl(item.description)]
     )
   }
   return expenseId
@@ -558,8 +564,8 @@ export async function createDailyExpense(data: Partial<DailyExpenseRow>): Promis
       expenseNo,
       data.title,
       nvl(data.category_id),
-      nvl(data.expense_date),
-      data.amount || 0,
+      nvlDate(data.expense_date),
+      data.amount ?? 0,
       nvl(data.payment_method),
       nvl(data.bank_account_id),
       data.status || 1,
@@ -607,7 +613,7 @@ export async function createVoucher(data: Partial<VoucherRow>, items: VoucherIte
     'INSERT INTO fin_voucher (voucher_no, voucher_date, voucher_type, reference_no, total_debit, total_credit, status, posted, audited, remark) VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, ?)',
     [
       voucherNo,
-      nvl(data.voucher_date),
+      nvlDate(data.voucher_date),
       nvl(data.voucher_type),
       nvl(data.reference_no),
       nvl(data.total_debit),

@@ -159,6 +159,7 @@ const form = reactive({
 const rules: FormRules = {
   customer_name: [{ required: true, message: '请输入客户名称', trigger: 'blur' }],
   total_amount: [{ required: true, message: '请输入应收金额', trigger: 'blur' }],
+  due_date: [{ required: true, message: '请选择到期日期', trigger: 'change' }],
 }
 
 const filteredList = computed(() => {
@@ -253,19 +254,21 @@ async function handleSubmit() {
 
   submitLoading.value = true
   try {
+    let res: any
     if (isEdit.value) {
-      await updateReceivable(currentId.value, { ...form })
-      ElMessage.success('修改成功')
+      res = await updateReceivable(currentId.value, { ...form })
     } else {
-      await createReceivable({ ...form })
-      ElMessage.success('新增成功')
+      res = await createReceivable({ ...form })
     }
-    dialogVisible.value = false
-    loadData()
-  } catch {
-    ElMessage.success(isEdit.value ? '修改成功' : '新增成功')
-    dialogVisible.value = false
-    loadData()
+    if (res && res.data !== null && res.data !== undefined) {
+      ElMessage.success(isEdit.value ? '修改成功' : '新增成功')
+      dialogVisible.value = false
+      loadData()
+    } else {
+      ElMessage.warning(res?.message || '操作失败')
+    }
+  } catch (err: any) {
+    ElMessage.error(err?.message || '操作失败')
   } finally {
     submitLoading.value = false
   }

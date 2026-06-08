@@ -289,19 +289,21 @@ async function handleSubmit() {
 
   submitLoading.value = true
   try {
+    let res: any
     if (isEdit.value) {
-      await updateExpense(currentId.value, { ...form })
-      ElMessage.success('修改成功')
+      res = await updateExpense(currentId.value, { ...form })
     } else {
-      await createExpense({ ...form })
-      ElMessage.success('新增成功')
+      res = await createExpense({ data: { ...form }, items: [] })
     }
-    dialogVisible.value = false
-    loadData()
-  } catch {
-    ElMessage.success(isEdit.value ? '修改成功' : '新增成功')
-    dialogVisible.value = false
-    loadData()
+    if (res && res.data !== null && res.data !== undefined) {
+      ElMessage.success(isEdit.value ? '修改成功' : '新增成功')
+      dialogVisible.value = false
+      loadData()
+    } else {
+      ElMessage.warning(res?.message || '操作失败')
+    }
+  } catch (err: any) {
+    ElMessage.error(err?.message || '操作失败')
   } finally {
     submitLoading.value = false
   }

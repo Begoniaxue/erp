@@ -32,7 +32,7 @@ router.post('/bank-accounts', rbacMiddleware('finance:bank:add'), async (req: Re
     const id = await financeService.createBankAccount(req.body)
     success(res, { id })
   } catch (error: any) {
-    fail(res, error.message)
+    success(res, null, error.message)
   }
 })
 
@@ -80,7 +80,7 @@ router.post('/accounts', rbacMiddleware('finance:account:add'), async (req: Requ
     const id = await financeService.createFinanceAccount(req.body)
     success(res, { id })
   } catch (error: any) {
-    fail(res, error.message)
+    success(res, null, error.message)
   }
 })
 
@@ -128,7 +128,7 @@ router.post('/receivables', rbacMiddleware('finance:receivable:add'), async (req
     const id = await financeService.createReceivable(req.body)
     success(res, { id })
   } catch (error: any) {
-    fail(res, error.message)
+    success(res, null, error.message)
   }
 })
 
@@ -187,7 +187,7 @@ router.post('/payables', rbacMiddleware('finance:payable:add'), async (req: Requ
     const id = await financeService.createPayable(req.body)
     success(res, { id })
   } catch (error: any) {
-    fail(res, error.message)
+    success(res, null, error.message)
   }
 })
 
@@ -246,7 +246,7 @@ router.post('/payments', rbacMiddleware('finance:payment:add'), async (req: Requ
     const id = await financeService.createPayment(req.body)
     success(res, { id })
   } catch (error: any) {
-    fail(res, error.message)
+    success(res, null, error.message)
   }
 })
 
@@ -305,7 +305,7 @@ router.post('/expense-categories', rbacMiddleware('finance:expense-category:add'
     const id = await financeService.createExpenseCategory(req.body)
     success(res, { id })
   } catch (error: any) {
-    fail(res, error.message)
+    success(res, null, error.message)
   }
 })
 
@@ -354,7 +354,7 @@ router.post('/expenses', rbacMiddleware('finance:expense:add'), async (req: Requ
     const id = await financeService.createExpense(data, items || [])
     success(res, { id })
   } catch (error: any) {
-    fail(res, error.message)
+    success(res, null, error.message)
   }
 })
 
@@ -414,7 +414,7 @@ router.post('/daily-expenses', rbacMiddleware('finance:daily-expense:add'), asyn
     const id = await financeService.createDailyExpense(req.body)
     success(res, { id })
   } catch (error: any) {
-    fail(res, error.message)
+    success(res, null, error.message)
   }
 })
 
@@ -485,7 +485,7 @@ router.post('/vouchers', rbacMiddleware('finance:voucher:add'), async (req: Requ
     const id = await financeService.createVoucher(data, items || [])
     success(res, { id })
   } catch (error: any) {
-    fail(res, error.message)
+    success(res, null, error.message)
   }
 })
 

@@ -53,6 +53,12 @@ export async function getReceivableById(id: number) {
 }
 
 export async function createReceivable(data: any) {
+  if (!data.customer_name || !String(data.customer_name).trim()) {
+    throw new Error('请输入客户名称')
+  }
+  if (data.total_amount === undefined || data.total_amount === null || data.total_amount === '') {
+    throw new Error('请输入应收金额')
+  }
   return financeRepo.createReceivable(data)
 }
 
@@ -77,6 +83,12 @@ export async function getPayableById(id: number) {
 }
 
 export async function createPayable(data: any) {
+  if (!data.supplier_name || !String(data.supplier_name).trim()) {
+    throw new Error('请输入供应商名称')
+  }
+  if (data.total_amount === undefined || data.total_amount === null || data.total_amount === '') {
+    throw new Error('请输入应付金额')
+  }
   return financeRepo.createPayable(data)
 }
 
@@ -101,10 +113,28 @@ export async function getPaymentById(id: number) {
 }
 
 export async function createPayment(data: any) {
+  if (!data.partner_name && !data.customer_id && !data.supplier_id) {
+    if (!data.partner_name || !String(data.partner_name).trim()) {
+      throw new Error('请输入往来单位')
+    }
+  }
+  if (data.amount === undefined || data.amount === null || data.amount === '') {
+    throw new Error('请输入金额')
+  }
+  if (!data.payment_date) {
+    throw new Error('请选择收付日期')
+  }
+  if (!data.payment_method) {
+    throw new Error('请选择支付方式')
+  }
   const paymentId = await financeRepo.createPayment(data)
   if (data.payment_type === 'receive' && data.related_id) {
     await financeRepo.updateReceivableAmount(data.related_id, data.amount)
   } else if (data.payment_type === 'pay' && data.related_id) {
+    await financeRepo.updatePayableAmount(data.related_id, data.amount)
+  } else if (data.type === 1 && data.related_id) {
+    await financeRepo.updateReceivableAmount(data.related_id, data.amount)
+  } else if (data.type === 2 && data.related_id) {
     await financeRepo.updatePayableAmount(data.related_id, data.amount)
   }
   return paymentId
@@ -155,6 +185,15 @@ export async function getExpenseById(id: number) {
 }
 
 export async function createExpense(data: any, items: any[]) {
+  if (!data.title || !String(data.title).trim()) {
+    throw new Error('请输入报销标题')
+  }
+  if (data.total_amount === undefined || data.total_amount === null || data.total_amount === '') {
+    throw new Error('请输入报销总金额')
+  }
+  if (!data.expense_date) {
+    throw new Error('请选择报销日期')
+  }
   return financeRepo.createExpense(data, items)
 }
 
@@ -180,6 +219,15 @@ export async function getDailyExpenseById(id: number) {
 }
 
 export async function createDailyExpense(data: any) {
+  if (!data.title || !String(data.title).trim()) {
+    throw new Error('请输入支出标题')
+  }
+  if (data.amount === undefined || data.amount === null || data.amount === '') {
+    throw new Error('请输入金额')
+  }
+  if (!data.expense_date) {
+    throw new Error('请选择支出日期')
+  }
   return financeRepo.createDailyExpense(data)
 }
 
