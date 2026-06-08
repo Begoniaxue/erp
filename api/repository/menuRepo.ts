@@ -27,6 +27,9 @@ export async function findMenuById(id: number): Promise<MenuRow | null> {
 
 export async function findMenusByRoleKeys(roleKeys: string[]): Promise<MenuRow[]> {
   if (roleKeys.length === 0) return []
+  if (roleKeys.includes('super_admin')) {
+    return findAllMenus()
+  }
   const placeholders = roleKeys.map(() => '?').join(',')
   return query<MenuRow>(
     `SELECT DISTINCT m.* FROM sys_menu m

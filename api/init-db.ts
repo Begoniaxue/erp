@@ -1337,6 +1337,455 @@ async function initDatabase() {
   `)
 
   console.log('Inventory and Manufacturing tables created/verified')
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS fin_account (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      account_code VARCHAR(30) NOT NULL UNIQUE COMMENT '科目编码',
+      account_name VARCHAR(100) NOT NULL COMMENT '科目名称',
+      account_type VARCHAR(20) NOT NULL COMMENT '科目类型:资产/负债/权益/收入/费用',
+      parent_id BIGINT DEFAULT 0 COMMENT '父级科目ID',
+      level TINYINT DEFAULT 1 COMMENT '层级',
+      balance_direction VARCHAR(10) DEFAULT '借' COMMENT '余额方向:借/贷',
+      sort TINYINT NOT NULL DEFAULT 0,
+      status TINYINT NOT NULL DEFAULT 1 COMMENT '1-启用 0-停用',
+      is_deleted TINYINT NOT NULL DEFAULT 0,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      INDEX idx_account_code (account_code),
+      INDEX idx_parent_id (parent_id)
+    ) ENGINE=InnoDB COMMENT='财务科目表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS fin_bank_account (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      bank_name VARCHAR(100) NOT NULL COMMENT '开户银行',
+      account_no VARCHAR(50) NOT NULL UNIQUE COMMENT '银行账号',
+      account_name VARCHAR(100) NOT NULL COMMENT '账户名称',
+      currency VARCHAR(10) DEFAULT 'CNY' COMMENT '币种',
+      initial_balance DECIMAL(14,2) DEFAULT 0 COMMENT '初始余额',
+      current_balance DECIMAL(14,2) DEFAULT 0 COMMENT '当前余额',
+      sort TINYINT NOT NULL DEFAULT 0,
+      status TINYINT NOT NULL DEFAULT 1 COMMENT '1-启用 0-停用',
+      is_deleted TINYINT NOT NULL DEFAULT 0,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      INDEX idx_account_no (account_no)
+    ) ENGINE=InnoDB COMMENT='银行账户表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS fin_receivable (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      receivable_no VARCHAR(30) NOT NULL UNIQUE COMMENT '应收单号',
+      order_id BIGINT COMMENT '关联销售订单ID',
+      order_no VARCHAR(30) COMMENT '销售订单号',
+      customer_id BIGINT NOT NULL COMMENT '客户ID',
+      customer_name VARCHAR(100) NOT NULL COMMENT '客户名称',
+      receivable_amount DECIMAL(14,2) NOT NULL DEFAULT 0 COMMENT '应收金额',
+      received_amount DECIMAL(14,2) NOT NULL DEFAULT 0 COMMENT '已收金额',
+      remaining_amount DECIMAL(14,2) NOT NULL DEFAULT 0 COMMENT '未收金额',
+      due_date DATE COMMENT '到期日期',
+      status TINYINT NOT NULL DEFAULT 1 COMMENT '状态:1-未收款 2-部分收款 3-已结清 4-已坏账',
+      remark TEXT,
+      is_deleted TINYINT NOT NULL DEFAULT 0,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      INDEX idx_receivable_no (receivable_no),
+      INDEX idx_customer_id (customer_id),
+      INDEX idx_status (status)
+    ) ENGINE=InnoDB COMMENT='应收账款表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS fin_payable (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      payable_no VARCHAR(30) NOT NULL UNIQUE COMMENT '应付单号',
+      order_id BIGINT COMMENT '关联采购订单ID',
+      order_no VARCHAR(30) COMMENT '采购订单号',
+      supplier_id BIGINT NOT NULL COMMENT '供应商ID',
+      supplier_name VARCHAR(100) NOT NULL COMMENT '供应商名称',
+      payable_amount DECIMAL(14,2) NOT NULL DEFAULT 0 COMMENT '应付金额',
+      paid_amount DECIMAL(14,2) NOT NULL DEFAULT 0 COMMENT '已付金额',
+      remaining_amount DECIMAL(14,2) NOT NULL DEFAULT 0 COMMENT '未付金额',
+      due_date DATE COMMENT '到期日期',
+      status TINYINT NOT NULL DEFAULT 1 COMMENT '状态:1-未付款 2-部分付款 3-已结清',
+      remark TEXT,
+      is_deleted TINYINT NOT NULL DEFAULT 0,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      INDEX idx_payable_no (payable_no),
+      INDEX idx_supplier_id (supplier_id),
+      INDEX idx_status (status)
+    ) ENGINE=InnoDB COMMENT='应付账款表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS fin_payment (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      payment_no VARCHAR(30) NOT NULL UNIQUE COMMENT '收付款单号',
+      payment_type VARCHAR(20) NOT NULL COMMENT '类型:收款/付款/预收款/预付款',
+      business_type VARCHAR(30) COMMENT '业务类型:销售收款/采购付款/其他',
+      business_id BIGINT COMMENT '关联业务单ID',
+      business_no VARCHAR(30) COMMENT '关联业务单号',
+      partner_id BIGINT COMMENT '往来单位ID(客户/供应商)',
+      partner_name VARCHAR(100) COMMENT '往来单位名称',
+      bank_account_id BIGINT COMMENT '银行账户ID',
+      payment_date DATE NOT NULL COMMENT '收付款日期',
+      payment_amount DECIMAL(14,2) NOT NULL COMMENT '收付款金额',
+      payment_method VARCHAR(20) COMMENT '收付款方式:银行转账/现金/支票/其他',
+      operator_id BIGINT COMMENT '经办人ID',
+      operator_name VARCHAR(50) COMMENT '经办人',
+      status TINYINT NOT NULL DEFAULT 1 COMMENT '状态:1-待审核 2-已审核 3-已取消',
+      remark TEXT,
+      is_deleted TINYINT NOT NULL DEFAULT 0,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      INDEX idx_payment_no (payment_no),
+      INDEX idx_payment_type (payment_type),
+      INDEX idx_partner_id (partner_id),
+      INDEX idx_status (status)
+    ) ENGINE=InnoDB COMMENT='收付款记录表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS fin_expense_category (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      category_code VARCHAR(30) NOT NULL UNIQUE COMMENT '费用编码',
+      category_name VARCHAR(100) NOT NULL COMMENT '费用名称',
+      parent_id BIGINT DEFAULT 0 COMMENT '父级分类',
+      sort TINYINT NOT NULL DEFAULT 0,
+      status TINYINT NOT NULL DEFAULT 1 COMMENT '1-启用 0-停用',
+      is_deleted TINYINT NOT NULL DEFAULT 0,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      INDEX idx_category_code (category_code)
+    ) ENGINE=InnoDB COMMENT='费用分类表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS fin_expense (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      expense_no VARCHAR(30) NOT NULL UNIQUE COMMENT '报销单号',
+      title VARCHAR(200) NOT NULL COMMENT '报销标题',
+      applicant_id BIGINT NOT NULL COMMENT '申请人ID',
+      applicant_name VARCHAR(50) NOT NULL COMMENT '申请人',
+      dept_id BIGINT COMMENT '申请部门ID',
+      expense_category_id BIGINT COMMENT '费用分类ID',
+      expense_date DATE NOT NULL COMMENT '费用发生日期',
+      total_amount DECIMAL(14,2) NOT NULL DEFAULT 0 COMMENT '报销总金额',
+      description TEXT COMMENT '费用说明',
+      status TINYINT NOT NULL DEFAULT 1 COMMENT '状态:1-待提交 2-待审核 3-已通过 4-已驳回 5-已付款',
+      approver_id BIGINT COMMENT '审核人ID',
+      approver_name VARCHAR(50) COMMENT '审核人',
+      approve_time DATETIME COMMENT '审核时间',
+      approve_remark TEXT COMMENT '审核备注',
+      is_deleted TINYINT NOT NULL DEFAULT 0,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      INDEX idx_expense_no (expense_no),
+      INDEX idx_applicant_id (applicant_id),
+      INDEX idx_status (status)
+    ) ENGINE=InnoDB COMMENT='费用报销表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS fin_expense_item (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      expense_id BIGINT NOT NULL COMMENT '报销单ID',
+      expense_date DATE COMMENT '费用日期',
+      category_id BIGINT COMMENT '费用分类ID',
+      category_name VARCHAR(100) COMMENT '费用分类名称',
+      amount DECIMAL(14,2) NOT NULL COMMENT '金额',
+      description VARCHAR(500) COMMENT '费用描述',
+      remark VARCHAR(500),
+      INDEX idx_expense_id (expense_id)
+    ) ENGINE=InnoDB COMMENT='报销费用明细表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS fin_daily_expense (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      expense_no VARCHAR(30) NOT NULL UNIQUE COMMENT '支出单号',
+      title VARCHAR(200) NOT NULL COMMENT '支出标题',
+      expense_category_id BIGINT COMMENT '支出分类ID',
+      expense_date DATE NOT NULL COMMENT '支出日期',
+      amount DECIMAL(14,2) NOT NULL COMMENT '支出金额',
+      payee VARCHAR(100) COMMENT '收款方',
+      operator_id BIGINT COMMENT '经办人ID',
+      operator_name VARCHAR(50) COMMENT '经办人',
+      bank_account_id BIGINT COMMENT '支付账户ID',
+      status TINYINT NOT NULL DEFAULT 1 COMMENT '状态:1-待审核 2-已审核 3-已驳回',
+      approver_id BIGINT COMMENT '审核人ID',
+      remark TEXT,
+      is_deleted TINYINT NOT NULL DEFAULT 0,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      INDEX idx_expense_no (expense_no),
+      INDEX idx_status (status)
+    ) ENGINE=InnoDB COMMENT='日常支出表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS fin_voucher (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      voucher_no VARCHAR(30) NOT NULL UNIQUE COMMENT '凭证号',
+      voucher_date DATE NOT NULL COMMENT '凭证日期',
+      voucher_type VARCHAR(20) DEFAULT '记' COMMENT '凭证字:记/收/付/转',
+      business_type VARCHAR(50) COMMENT '业务类型',
+      business_id BIGINT COMMENT '关联业务单ID',
+      business_no VARCHAR(30) COMMENT '关联业务单号',
+      summary VARCHAR(500) COMMENT '摘要',
+      total_debit DECIMAL(14,2) DEFAULT 0 COMMENT '借方合计',
+      total_credit DECIMAL(14,2) DEFAULT 0 COMMENT '贷方合计',
+      status TINYINT NOT NULL DEFAULT 1 COMMENT '状态:1-草稿 2-已审核 3-已过账',
+      created_by BIGINT COMMENT '制单人ID',
+      created_name VARCHAR(50) COMMENT '制单人',
+      reviewed_by BIGINT COMMENT '审核人ID',
+      reviewed_name VARCHAR(50) COMMENT '审核人',
+      reviewed_at DATETIME COMMENT '审核时间',
+      posted_by BIGINT COMMENT '过账人ID',
+      posted_at DATETIME COMMENT '过账时间',
+      is_deleted TINYINT NOT NULL DEFAULT 0,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      INDEX idx_voucher_no (voucher_no),
+      INDEX idx_voucher_date (voucher_date),
+      INDEX idx_status (status)
+    ) ENGINE=InnoDB COMMENT='财务凭证表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS fin_voucher_item (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      voucher_id BIGINT NOT NULL COMMENT '凭证ID',
+      account_id BIGINT NOT NULL COMMENT '科目ID',
+      account_code VARCHAR(30) NOT NULL COMMENT '科目编码',
+      account_name VARCHAR(100) NOT NULL COMMENT '科目名称',
+      summary VARCHAR(500) COMMENT '摘要',
+      debit_amount DECIMAL(14,2) DEFAULT 0 COMMENT '借方金额',
+      credit_amount DECIMAL(14,2) DEFAULT 0 COMMENT '贷方金额',
+      INDEX idx_voucher_id (voucher_id)
+    ) ENGINE=InnoDB COMMENT='财务凭证明细表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS hr_position (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      position_code VARCHAR(30) NOT NULL UNIQUE COMMENT '岗位编码',
+      position_name VARCHAR(100) NOT NULL COMMENT '岗位名称',
+      dept_id BIGINT COMMENT '所属部门ID',
+      description TEXT COMMENT '岗位职责',
+      requirement TEXT COMMENT '任职要求',
+      sort TINYINT NOT NULL DEFAULT 0,
+      status TINYINT NOT NULL DEFAULT 1 COMMENT '1-启用 0-停用',
+      is_deleted TINYINT NOT NULL DEFAULT 0,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      INDEX idx_position_code (position_code),
+      INDEX idx_dept_id (dept_id)
+    ) ENGINE=InnoDB COMMENT='岗位管理表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS hr_position_level (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      level_code VARCHAR(30) NOT NULL UNIQUE COMMENT '职级编码',
+      level_name VARCHAR(100) NOT NULL COMMENT '职级名称',
+      level_order TINYINT NOT NULL DEFAULT 0 COMMENT '职级排序',
+      salary_range VARCHAR(50) COMMENT '薪资范围',
+      description TEXT COMMENT '职级说明',
+      sort TINYINT NOT NULL DEFAULT 0,
+      status TINYINT NOT NULL DEFAULT 1 COMMENT '1-启用 0-停用',
+      is_deleted TINYINT NOT NULL DEFAULT 0,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      INDEX idx_level_code (level_code)
+    ) ENGINE=InnoDB COMMENT='职级管理表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS hr_employee_detail (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      employee_id BIGINT NOT NULL UNIQUE COMMENT '员工ID (关联sys_employee)',
+      emp_no VARCHAR(30) NOT NULL UNIQUE COMMENT '工号',
+      position_id BIGINT COMMENT '岗位ID',
+      position_level_id BIGINT COMMENT '职级ID',
+      birth_date DATE COMMENT '出生日期',
+      id_card VARCHAR(20) COMMENT '身份证号',
+      nationality VARCHAR(50) COMMENT '民族',
+      education VARCHAR(30) COMMENT '学历',
+      major VARCHAR(100) COMMENT '专业',
+      graduate_school VARCHAR(200) COMMENT '毕业院校',
+      emergency_contact VARCHAR(50) COMMENT '紧急联系人',
+      emergency_phone VARCHAR(20) COMMENT '紧急联系电话',
+      address VARCHAR(500) COMMENT '家庭住址',
+      bank_name VARCHAR(100) COMMENT '开户银行',
+      bank_account VARCHAR(50) COMMENT '银行账号',
+      social_security_no VARCHAR(50) COMMENT '社保账号',
+      housing_fund_no VARCHAR(50) COMMENT '公积金账号',
+      resume TEXT COMMENT '个人简介',
+      avatar_url VARCHAR(500) COMMENT '头像URL',
+      remark TEXT,
+      is_deleted TINYINT NOT NULL DEFAULT 0,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      INDEX idx_employee_id (employee_id),
+      INDEX idx_position_id (position_id),
+      INDEX idx_position_level_id (position_level_id)
+    ) ENGINE=InnoDB COMMENT='员工档案详情表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS hr_contract (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      contract_no VARCHAR(30) NOT NULL UNIQUE COMMENT '合同编号',
+      employee_id BIGINT NOT NULL COMMENT '员工ID',
+      emp_name VARCHAR(50) NOT NULL COMMENT '员工姓名',
+      contract_type VARCHAR(30) COMMENT '合同类型:固定期限/无固定期限/试用期',
+      start_date DATE NOT NULL COMMENT '合同开始日期',
+      end_date DATE COMMENT '合同结束日期',
+      probation_start DATE COMMENT '试用期开始',
+      probation_end DATE COMMENT '试用期结束',
+      salary DECIMAL(14,2) COMMENT '约定薪资',
+      work_location VARCHAR(200) COMMENT '工作地点',
+      position VARCHAR(100) COMMENT '约定岗位',
+      sign_date DATE COMMENT '签订日期',
+      status TINYINT NOT NULL DEFAULT 1 COMMENT '状态:1-有效 2-已到期 3-已终止 4-待续签',
+      attachment_url VARCHAR(500) COMMENT '附件URL',
+      remark TEXT,
+      is_deleted TINYINT NOT NULL DEFAULT 0,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      INDEX idx_contract_no (contract_no),
+      INDEX idx_employee_id (employee_id),
+      INDEX idx_status (status)
+    ) ENGINE=InnoDB COMMENT='劳动合同表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS hr_attendance_interface (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      interface_name VARCHAR(100) NOT NULL COMMENT '接口名称',
+      interface_type VARCHAR(30) COMMENT '接口类型:钉钉/企业微信/第三方系统',
+      api_url VARCHAR(500) COMMENT '接口地址',
+      app_key VARCHAR(100) COMMENT 'AppKey',
+      app_secret VARCHAR(200) COMMENT 'AppSecret',
+      sync_cron VARCHAR(50) COMMENT '同步频率 cron表达式',
+      last_sync_time DATETIME COMMENT '最后同步时间',
+      status TINYINT NOT NULL DEFAULT 1 COMMENT '1-启用 0-停用',
+      is_deleted TINYINT NOT NULL DEFAULT 0,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB COMMENT='考勤对接配置表(预留)'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS hr_approval_flow (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      flow_code VARCHAR(30) NOT NULL UNIQUE COMMENT '流程编码',
+      flow_name VARCHAR(100) NOT NULL COMMENT '流程名称',
+      flow_type VARCHAR(30) NOT NULL COMMENT '流程类型:leave请假/expense报销/purchase采购申请/other其他',
+      description TEXT COMMENT '流程说明',
+      sort TINYINT NOT NULL DEFAULT 0,
+      status TINYINT NOT NULL DEFAULT 1 COMMENT '1-启用 0-停用',
+      is_deleted TINYINT NOT NULL DEFAULT 0,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      INDEX idx_flow_code (flow_code),
+      INDEX idx_flow_type (flow_type)
+    ) ENGINE=InnoDB COMMENT='审批流程定义表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS hr_approval_node (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      flow_id BIGINT NOT NULL COMMENT '流程ID',
+      node_code VARCHAR(30) NOT NULL COMMENT '节点编码',
+      node_name VARCHAR(100) NOT NULL COMMENT '节点名称',
+      node_type VARCHAR(20) NOT NULL COMMENT '节点类型:start开始/approve审批/condition条件/end结束',
+      approve_type VARCHAR(30) COMMENT '审批方式:role按角色/dept_head部门主管/employee指定人员/self发起人',
+      approve_role VARCHAR(50) COMMENT '审批角色Key',
+      approve_emp_id BIGINT COMMENT '指定审批人ID',
+      approve_emp_name VARCHAR(50) COMMENT '指定审批人',
+      sort TINYINT NOT NULL DEFAULT 0 COMMENT '节点顺序',
+      condition_expr VARCHAR(500) COMMENT '条件表达式',
+      INDEX idx_flow_id (flow_id)
+    ) ENGINE=InnoDB COMMENT='审批流程节点表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS hr_approval_instance (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      instance_no VARCHAR(30) NOT NULL UNIQUE COMMENT '流程实例号',
+      flow_id BIGINT NOT NULL COMMENT '流程ID',
+      flow_name VARCHAR(100) NOT NULL COMMENT '流程名称',
+      flow_type VARCHAR(30) NOT NULL COMMENT '流程类型',
+      business_id BIGINT COMMENT '关联业务ID',
+      business_no VARCHAR(30) COMMENT '关联业务单号',
+      title VARCHAR(200) NOT NULL COMMENT '申请标题',
+      applicant_id BIGINT NOT NULL COMMENT '申请人ID',
+      applicant_name VARCHAR(50) NOT NULL COMMENT '申请人',
+      applicant_dept_id BIGINT COMMENT '申请部门ID',
+      current_node_id BIGINT COMMENT '当前节点ID',
+      current_node_name VARCHAR(100) COMMENT '当前节点名称',
+      status TINYINT NOT NULL DEFAULT 1 COMMENT '状态:1-审批中 2-已通过 3-已驳回 4-已撤回',
+      apply_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '申请时间',
+      complete_time DATETIME COMMENT '完成时间',
+      form_data JSON COMMENT '表单数据',
+      is_deleted TINYINT NOT NULL DEFAULT 0,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      INDEX idx_instance_no (instance_no),
+      INDEX idx_applicant_id (applicant_id),
+      INDEX idx_status (status)
+    ) ENGINE=InnoDB COMMENT='审批流程实例表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS hr_approval_record (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      instance_id BIGINT NOT NULL COMMENT '流程实例ID',
+      node_id BIGINT NOT NULL COMMENT '节点ID',
+      node_name VARCHAR(100) NOT NULL COMMENT '节点名称',
+      approver_id BIGINT COMMENT '审批人ID',
+      approver_name VARCHAR(50) COMMENT '审批人',
+      action VARCHAR(20) COMMENT '操作:submit提交/approve通过/reject驳回/withdraw撤回/transfer转办',
+      approve_remark TEXT COMMENT '审批意见',
+      approve_time DATETIME COMMENT '审批时间',
+      status TINYINT NOT NULL DEFAULT 1 COMMENT '1-待处理 2-已处理',
+      INDEX idx_instance_id (instance_id)
+    ) ENGINE=InnoDB COMMENT='审批记录表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS hr_leave_request (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      leave_no VARCHAR(30) NOT NULL UNIQUE COMMENT '请假单号',
+      employee_id BIGINT NOT NULL COMMENT '申请人ID',
+      emp_name VARCHAR(50) NOT NULL COMMENT '申请人',
+      dept_id BIGINT COMMENT '部门ID',
+      leave_type VARCHAR(20) NOT NULL COMMENT '请假类型:年假/事假/病假/婚假/产假/其他',
+      start_date DATE NOT NULL COMMENT '开始日期',
+      start_period VARCHAR(10) DEFAULT '上午' COMMENT '上午/下午',
+      end_date DATE NOT NULL COMMENT '结束日期',
+      end_period VARCHAR(10) DEFAULT '下午' COMMENT '上午/下午',
+      leave_days DECIMAL(4,1) NOT NULL COMMENT '请假天数',
+      reason TEXT NOT NULL COMMENT '请假原因',
+      approval_instance_id BIGINT COMMENT '关联审批实例ID',
+      status TINYINT NOT NULL DEFAULT 1 COMMENT '状态:1-草稿 2-审批中 3-已通过 4-已驳回 5-已撤回',
+      remark TEXT,
+      is_deleted TINYINT NOT NULL DEFAULT 0,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      INDEX idx_leave_no (leave_no),
+      INDEX idx_employee_id (employee_id),
+      INDEX idx_status (status)
+    ) ENGINE=InnoDB COMMENT='请假申请表'
+  `)
+
+  console.log('Finance and HR tables created/verified')
   console.log('All tables created/verified')
 
   const [userRows] = await connection.execute('SELECT id FROM sys_user WHERE username = ?', ['admin'])
@@ -1438,7 +1887,9 @@ async function initDatabase() {
       (0, '采购管理', '/purchase', NULL, 'ShoppingCart', '', 1, 4, 1, 1),
       (0, '销售管理', '/sales', NULL, 'Suitcase', '', 1, 5, 1, 1),
       (0, '库存管理', '/inventory', NULL, 'Goods', '', 1, 6, 1, 1),
-      (0, '生产制造', '/manufacturing', NULL, 'Tools', '', 1, 7, 1, 1)`
+      (0, '生产制造', '/manufacturing', NULL, 'Tools', '', 1, 7, 1, 1),
+      (0, '财务管理', '/finance', NULL, 'Money', '', 1, 8, 1, 1),
+      (0, '人事行政管理', '/hr', NULL, 'UserFilled', '', 1, 9, 1, 1)`
     )
 
     const [purchaseMenu] = await connection.execute('SELECT id FROM sys_menu WHERE menu_name = ? AND parent_id = 0', ['采购管理'])
@@ -1513,6 +1964,42 @@ async function initDatabase() {
         (?, '工时记录', 'labor-hour', 'manufacturing/labor-hour/index', 'Clock', 'mrp:laborHour:list', 2, 8, 1, 1),
         (?, '损耗统计', 'loss-statistics', 'manufacturing/loss-statistics/index', 'DataAnalysis', 'mrp:loss:view', 2, 9, 1, 1)`,
         [manufacturingMenuId, manufacturingMenuId, manufacturingMenuId, manufacturingMenuId, manufacturingMenuId, manufacturingMenuId, manufacturingMenuId, manufacturingMenuId, manufacturingMenuId]
+      )
+    }
+
+    const [financeMenu] = await connection.execute('SELECT id FROM sys_menu WHERE menu_name = ? AND parent_id = 0', ['财务管理'])
+    const financeMenuId = (financeMenu as any[])[0]?.id
+    const [hrMenu] = await connection.execute('SELECT id FROM sys_menu WHERE menu_name = ? AND parent_id = 0', ['人事行政管理'])
+    const hrMenuId = (hrMenu as any[])[0]?.id
+
+    if (financeMenuId) {
+      await connection.execute(
+        `INSERT INTO sys_menu (parent_id, menu_name, path, component, icon, permission, menu_type, sort, visible, status) VALUES
+        (?, '应收账款', 'receivable', 'finance/receivable/index', 'TopRight', 'finance:receivable:list', 2, 1, 1, 1),
+        (?, '应付账款', 'payable', 'finance/payable/index', 'TopLeft', 'finance:payable:list', 2, 2, 1, 1),
+        (?, '收付款登记', 'payment', 'finance/payment/index', 'Wallet', 'finance:payment:list', 2, 3, 1, 1),
+        (?, '费用报销', 'expense', 'finance/expense/index', 'Tickets', 'finance:expense:list', 2, 4, 1, 1),
+        (?, '日常支出', 'daily-expense', 'finance/daily-expense/index', 'Money', 'finance:dailyExpense:list', 2, 5, 1, 1),
+        (?, '财务凭证', 'voucher', 'finance/voucher/index', 'Document', 'finance:voucher:list', 2, 6, 1, 1),
+        (?, '财务报表', 'report', 'finance/report/index', 'DataAnalysis', 'finance:report:view', 2, 7, 1, 1),
+        (?, '收支明细', 'ledger', 'finance/ledger/index', 'List', 'finance:ledger:view', 2, 8, 1, 1),
+        (?, '利润统计', 'profit', 'finance/profit/index', 'TrendCharts', 'finance:profit:view', 2, 9, 1, 1)`,
+        [financeMenuId, financeMenuId, financeMenuId, financeMenuId, financeMenuId, financeMenuId, financeMenuId, financeMenuId, financeMenuId]
+      )
+    }
+
+    if (hrMenuId) {
+      await connection.execute(
+        `INSERT INTO sys_menu (parent_id, menu_name, path, component, icon, permission, menu_type, sort, visible, status) VALUES
+        (?, '员工档案', 'employee-profile', 'hr/employee-profile/index', 'Avatar', 'hr:employee:list', 2, 1, 1, 1),
+        (?, '岗位管理', 'position', 'hr/position/index', 'Medal', 'hr:position:list', 2, 2, 1, 1),
+        (?, '职级管理', 'position-level', 'hr/position-level/index', 'Rank', 'hr:positionLevel:list', 2, 3, 1, 1),
+        (?, '合同管理', 'contract', 'hr/contract/index', 'Document', 'hr:contract:list', 2, 4, 1, 1),
+        (?, '考勤对接', 'attendance', 'hr/attendance/index', 'Clock', 'hr:attendance:view', 2, 5, 1, 1),
+        (?, '审批流程', 'approval-flow', 'hr/approval-flow/index', 'Management', 'hr:approvalFlow:list', 2, 6, 1, 1),
+        (?, '请假申请', 'leave-request', 'hr/leave-request/index', 'Calendar', 'hr:leaveRequest:list', 2, 7, 1, 1),
+        (?, '我的审批', 'my-approval', 'hr/my-approval/index', 'Check', 'hr:myApproval:list', 2, 8, 1, 1)`,
+        [hrMenuId, hrMenuId, hrMenuId, hrMenuId, hrMenuId, hrMenuId, hrMenuId, hrMenuId]
       )
     }
 

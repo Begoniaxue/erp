@@ -395,7 +395,127 @@ export const usePermissionStore = defineStore('permission', () => {
         ],
       }
 
-      addedRoutes.value = [dashboardRoute, purchaseRoute, salesRoute, inventoryRoute, manufacturingRoute, systemRoute, logRoute]
+      const financeRoute: RouteRecordRaw = {
+        path: '/finance',
+        name: 'FinanceDir',
+        meta: { title: '财务管理', icon: 'Money' },
+        redirect: '/finance/receivable',
+        children: [
+          {
+            path: 'receivable',
+            name: 'FinanceReceivable',
+            component: () => import('@/views/finance/receivable/index.vue'),
+            meta: { title: '应收账款', icon: 'TopRight', permission: 'finance:receivable:list' },
+          },
+          {
+            path: 'payable',
+            name: 'FinancePayable',
+            component: () => import('@/views/finance/payable/index.vue'),
+            meta: { title: '应付账款', icon: 'TopLeft', permission: 'finance:payable:list' },
+          },
+          {
+            path: 'payment',
+            name: 'FinancePayment',
+            component: () => import('@/views/finance/payment/index.vue'),
+            meta: { title: '收付款登记', icon: 'Wallet', permission: 'finance:payment:list' },
+          },
+          {
+            path: 'expense',
+            name: 'FinanceExpense',
+            component: () => import('@/views/finance/expense/index.vue'),
+            meta: { title: '费用报销', icon: 'Tickets', permission: 'finance:expense:list' },
+          },
+          {
+            path: 'daily-expense',
+            name: 'FinanceDailyExpense',
+            component: () => import('@/views/finance/daily-expense/index.vue'),
+            meta: { title: '日常支出', icon: 'Money', permission: 'finance:dailyExpense:list' },
+          },
+          {
+            path: 'voucher',
+            name: 'FinanceVoucher',
+            component: () => import('@/views/finance/voucher/index.vue'),
+            meta: { title: '财务凭证', icon: 'Document', permission: 'finance:voucher:list' },
+          },
+          {
+            path: 'report',
+            name: 'FinanceReport',
+            component: () => import('@/views/finance/report/index.vue'),
+            meta: { title: '财务报表', icon: 'DataAnalysis', permission: 'finance:report:view' },
+          },
+          {
+            path: 'ledger',
+            name: 'FinanceLedger',
+            component: () => import('@/views/finance/ledger/index.vue'),
+            meta: { title: '收支明细', icon: 'List', permission: 'finance:ledger:view' },
+          },
+          {
+            path: 'profit',
+            name: 'FinanceProfit',
+            component: () => import('@/views/finance/profit/index.vue'),
+            meta: { title: '利润统计', icon: 'TrendCharts', permission: 'finance:profit:view' },
+          },
+        ],
+      }
+
+      const hrRoute: RouteRecordRaw = {
+        path: '/hr',
+        name: 'HrDir',
+        meta: { title: '人事行政管理', icon: 'UserFilled' },
+        redirect: '/hr/employee-profile',
+        children: [
+          {
+            path: 'employee-profile',
+            name: 'HrEmployeeProfile',
+            component: () => import('@/views/hr/employee-profile/index.vue'),
+            meta: { title: '员工档案', icon: 'Avatar', permission: 'hr:employee:list' },
+          },
+          {
+            path: 'position',
+            name: 'HrPosition',
+            component: () => import('@/views/hr/position/index.vue'),
+            meta: { title: '岗位管理', icon: 'Medal', permission: 'hr:position:list' },
+          },
+          {
+            path: 'position-level',
+            name: 'HrPositionLevel',
+            component: () => import('@/views/hr/position-level/index.vue'),
+            meta: { title: '职级管理', icon: 'Rank', permission: 'hr:positionLevel:list' },
+          },
+          {
+            path: 'contract',
+            name: 'HrContract',
+            component: () => import('@/views/hr/contract/index.vue'),
+            meta: { title: '合同管理', icon: 'Document', permission: 'hr:contract:list' },
+          },
+          {
+            path: 'attendance',
+            name: 'HrAttendance',
+            component: () => import('@/views/hr/attendance/index.vue'),
+            meta: { title: '考勤对接', icon: 'Clock', permission: 'hr:attendance:view' },
+          },
+          {
+            path: 'approval-flow',
+            name: 'HrApprovalFlow',
+            component: () => import('@/views/hr/approval-flow/index.vue'),
+            meta: { title: '审批流程', icon: 'Management', permission: 'hr:approvalFlow:list' },
+          },
+          {
+            path: 'leave-request',
+            name: 'HrLeaveRequest',
+            component: () => import('@/views/hr/leave-request/index.vue'),
+            meta: { title: '请假申请', icon: 'Calendar', permission: 'hr:leaveRequest:list' },
+          },
+          {
+            path: 'my-approval',
+            name: 'HrMyApproval',
+            component: () => import('@/views/hr/my-approval/index.vue'),
+            meta: { title: '我的审批', icon: 'Check', permission: 'hr:myApproval:list' },
+          },
+        ],
+      }
+
+      addedRoutes.value = [dashboardRoute, purchaseRoute, salesRoute, inventoryRoute, manufacturingRoute, financeRoute, hrRoute, systemRoute, logRoute]
       isRoutesLoaded.value = true
       return addedRoutes.value
     } catch {
