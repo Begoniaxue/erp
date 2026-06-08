@@ -1,5 +1,18 @@
 import { query, queryOne, insert, update } from '../db.js'
 
+function nvl(v: any): any {
+  return v === undefined ? null : v
+}
+
+function genNo(prefix: string): string {
+  const d = new Date()
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  const rand = Math.floor(Math.random() * 9000 + 1000)
+  return `${prefix}${y}${m}${day}${rand}`
+}
+
 export interface BankAccountRow {
   id: number
   account_name: string
@@ -34,11 +47,16 @@ export interface ReceivableRow {
   id: number
   receivable_no: string
   customer_id: number
+  customer_name: string
   order_id: number
+  order_no: string
   receivable_date: string
+  due_date: string
   total_amount: number
   received_amount: number
+  paid_amount: number
   remaining_amount: number
+  unpaid_amount: number
   status: number
   remark: string
   is_deleted: number
@@ -50,11 +68,15 @@ export interface PayableRow {
   id: number
   payable_no: string
   supplier_id: number
+  supplier_name: string
   order_id: number
+  order_no: string
   payable_date: string
+  due_date: string
   total_amount: number
   paid_amount: number
   remaining_amount: number
+  unpaid_amount: number
   status: number
   remark: string
   is_deleted: number
@@ -66,14 +88,21 @@ export interface PaymentRow {
   id: number
   payment_no: string
   payment_type: string
+  type: number
   payment_date: string
   related_type: string
   related_id: number
+  related_no: string
+  partner_id: number
+  partner_name: string
   customer_id: number
   supplier_id: number
   bank_account_id: number
   amount: number
   payment_method: string
+  operator_id: number
+  operator_name: string
+  operator: string
   status: number
   audited: number
   audited_by: number
@@ -184,16 +213,20 @@ export async function findBankAccountById(id: number): Promise<BankAccountRow | 
 }
 
 export async function createBankAccount(data: Partial<BankAccountRow>): Promise<number> {
-  const fields = Object.keys(data)
-  const values = Object.values(data)
+  const entries = Object.entries(data).filter(([, v]) => v !== undefined)
+  const fields = entries.map(([k]) => k)
+  const values = entries.map(([, v]) => nvl(v))
   const placeholders = fields.map(() => '?').join(', ')
   return insert(`INSERT INTO fin_bank_account (${fields.join(', ')}) VALUES (${placeholders})`, values)
 }
 
 export async function updateBankAccount(id: number, data: Partial<BankAccountRow>): Promise<number> {
-  const fields = Object.keys(data).map(f => `${f} = ?`).join(', ')
-  const values = [...Object.values(data), id]
-  return update(`UPDATE fin_bank_account SET ${fields} WHERE id = ?`, values)
+  const entries = Object.entries(data).filter(([, v]) => v !== undefined)
+  const sets = entries.map(([k]) => `${k} = ?`).join(', ')
+  if (!sets) return 0
+  const values = entries.map(([, v]) => nvl(v))
+  values.push(id)
+  return update(`UPDATE fin_bank_account SET ${sets} WHERE id = ?`, values)
 }
 
 export async function softDeleteBankAccount(id: number): Promise<number> {
@@ -213,16 +246,20 @@ export async function findFinanceAccountByCode(accountCode: string): Promise<Fin
 }
 
 export async function createFinanceAccount(data: Partial<FinanceAccountRow>): Promise<number> {
-  const fields = Object.keys(data)
-  const values = Object.values(data)
+  const entries = Object.entries(data).filter(([, v]) => v !== undefined)
+  const fields = entries.map(([k]) => k)
+  const values = entries.map(([, v]) => nvl(v))
   const placeholders = fields.map(() => '?').join(', ')
   return insert(`INSERT INTO fin_account (${fields.join(', ')}) VALUES (${placeholders})`, values)
 }
 
 export async function updateFinanceAccount(id: number, data: Partial<FinanceAccountRow>): Promise<number> {
-  const fields = Object.keys(data).map(f => `${f} = ?`).join(', ')
-  const values = [...Object.values(data), id]
-  return update(`UPDATE fin_account SET ${fields} WHERE id = ?`, values)
+  const entries = Object.entries(data).filter(([, v]) => v !== undefined)
+  const sets = entries.map(([k]) => `${k} = ?`).join(', ')
+  if (!sets) return 0
+  const values = entries.map(([, v]) => nvl(v))
+  values.push(id)
+  return update(`UPDATE fin_account SET ${sets} WHERE id = ?`, values)
 }
 
 export async function softDeleteFinanceAccount(id: number): Promise<number> {
@@ -231,10 +268,8 @@ export async function softDeleteFinanceAccount(id: number): Promise<number> {
 
 export async function findAllReceivables(): Promise<ReceivableRow[]> {
   return query<ReceivableRow>(`
-    SELECT r.*, c.customer_name, o.order_no 
+    SELECT r.*, r.customer_name, r.order_no, r.remaining_amount as unpaid_amount, r.received_amount as paid_amount
     FROM fin_receivable r 
-    LEFT JOIN sal_customer c ON r.customer_id = c.id 
-    LEFT JOIN sal_sales_order o ON r.order_id = o.id 
     WHERE r.is_deleted = 0 
     ORDER BY r.created_at DESC
   `)
@@ -245,16 +280,36 @@ export async function findReceivableById(id: number): Promise<ReceivableRow | nu
 }
 
 export async function createReceivable(data: Partial<ReceivableRow>): Promise<number> {
+  const receivableNo = data.receivable_no || genNo('AR')
+  const receivedAmount = data.received_amount || data.paid_amount || 0
+  const totalAmount = data.total_amount || 0
+  const remainingAmount = data.remaining_amount ?? data.unpaid_amount ?? (totalAmount - receivedAmount)
   return insert(
-    'INSERT INTO fin_receivable (receivable_no, customer_id, order_id, receivable_date, total_amount, received_amount, remaining_amount, status, remark) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-    [data.receivable_no, data.customer_id, data.order_id, data.receivable_date, data.total_amount, data.received_amount || 0, data.remaining_amount || data.total_amount, data.status || 1, data.remark]
+    'INSERT INTO fin_receivable (receivable_no, customer_id, customer_name, order_id, order_no, receivable_date, due_date, total_amount, received_amount, remaining_amount, status, remark) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    [
+      receivableNo,
+      nvl(data.customer_id),
+      nvl(data.customer_name),
+      nvl(data.order_id),
+      nvl(data.order_no),
+      nvl(data.receivable_date || data.due_date),
+      nvl(data.due_date || data.receivable_date),
+      totalAmount,
+      receivedAmount,
+      remainingAmount,
+      data.status || 1,
+      nvl(data.remark)
+    ]
   )
 }
 
 export async function updateReceivable(id: number, data: Partial<ReceivableRow>): Promise<number> {
-  const fields = Object.keys(data).map(f => `${f} = ?`).join(', ')
-  const values = [...Object.values(data), id]
-  return update(`UPDATE fin_receivable SET ${fields} WHERE id = ?`, values)
+  const entries = Object.entries(data).filter(([, v]) => v !== undefined)
+  const sets = entries.map(([k]) => `${k} = ?`).join(', ')
+  if (!sets) return 0
+  const values = entries.map(([, v]) => nvl(v))
+  values.push(id)
+  return update(`UPDATE fin_receivable SET ${sets} WHERE id = ?`, values)
 }
 
 export async function updateReceivableStatus(id: number, status: number): Promise<number> {
@@ -271,10 +326,8 @@ export async function softDeleteReceivable(id: number): Promise<number> {
 
 export async function findAllPayables(): Promise<PayableRow[]> {
   return query<PayableRow>(`
-    SELECT p.*, s.supplier_name, o.order_no 
+    SELECT p.*, p.supplier_name, p.order_no, p.remaining_amount as unpaid_amount
     FROM fin_payable p 
-    LEFT JOIN pur_supplier s ON p.supplier_id = s.id 
-    LEFT JOIN pur_purchase_order o ON p.order_id = o.id 
     WHERE p.is_deleted = 0 
     ORDER BY p.created_at DESC
   `)
@@ -285,16 +338,36 @@ export async function findPayableById(id: number): Promise<PayableRow | null> {
 }
 
 export async function createPayable(data: Partial<PayableRow>): Promise<number> {
+  const payableNo = data.payable_no || genNo('AP')
+  const paidAmount = data.paid_amount || 0
+  const totalAmount = data.total_amount || 0
+  const remainingAmount = data.remaining_amount ?? (totalAmount - paidAmount)
   return insert(
-    'INSERT INTO fin_payable (payable_no, supplier_id, order_id, payable_date, total_amount, paid_amount, remaining_amount, status, remark) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-    [data.payable_no, data.supplier_id, data.order_id, data.payable_date, data.total_amount, data.paid_amount || 0, data.remaining_amount || data.total_amount, data.status || 1, data.remark]
+    'INSERT INTO fin_payable (payable_no, supplier_id, supplier_name, order_id, order_no, payable_date, due_date, total_amount, paid_amount, remaining_amount, status, remark) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    [
+      payableNo,
+      nvl(data.supplier_id),
+      nvl(data.supplier_name),
+      nvl(data.order_id),
+      nvl(data.order_no),
+      nvl(data.payable_date || data.due_date),
+      nvl(data.due_date || data.payable_date),
+      totalAmount,
+      paidAmount,
+      remainingAmount,
+      data.status || 1,
+      nvl(data.remark)
+    ]
   )
 }
 
 export async function updatePayable(id: number, data: Partial<PayableRow>): Promise<number> {
-  const fields = Object.keys(data).map(f => `${f} = ?`).join(', ')
-  const values = [...Object.values(data), id]
-  return update(`UPDATE fin_payable SET ${fields} WHERE id = ?`, values)
+  const entries = Object.entries(data).filter(([, v]) => v !== undefined)
+  const sets = entries.map(([k]) => `${k} = ?`).join(', ')
+  if (!sets) return 0
+  const values = entries.map(([, v]) => nvl(v))
+  values.push(id)
+  return update(`UPDATE fin_payable SET ${sets} WHERE id = ?`, values)
 }
 
 export async function updatePayableStatus(id: number, status: number): Promise<number> {
@@ -311,10 +384,16 @@ export async function softDeletePayable(id: number): Promise<number> {
 
 export async function findAllPayments(): Promise<PaymentRow[]> {
   return query<PaymentRow>(`
-    SELECT p.*, c.customer_name, s.supplier_name, b.account_name as bank_account_name
+    SELECT p.*, p.partner_name, p.related_no, p.operator_name as operator,
+      CASE p.payment_type
+        WHEN 'receive' THEN 1
+        WHEN 'pay' THEN 2
+        WHEN 'pre_receive' THEN 3
+        WHEN 'pre_pay' THEN 4
+        ELSE NULL
+      END as type,
+      b.account_name as bank_account_name
     FROM fin_payment p 
-    LEFT JOIN sal_customer c ON p.customer_id = c.id 
-    LEFT JOIN pur_supplier s ON p.supplier_id = s.id 
     LEFT JOIN fin_bank_account b ON p.bank_account_id = b.id 
     WHERE p.is_deleted = 0 
     ORDER BY p.created_at DESC
@@ -326,16 +405,42 @@ export async function findPaymentById(id: number): Promise<PaymentRow | null> {
 }
 
 export async function createPayment(data: Partial<PaymentRow>): Promise<number> {
+  const paymentNo = data.payment_no || genNo('PAY')
+  let paymentType = data.payment_type
+  if (!paymentType && data.type !== undefined) {
+    paymentType = data.type === 1 ? 'receive' : data.type === 2 ? 'pay' : data.type === 3 ? 'pre_receive' : 'pre_pay'
+  }
   return insert(
-    'INSERT INTO fin_payment (payment_no, payment_type, payment_date, related_type, related_id, customer_id, supplier_id, bank_account_id, amount, payment_method, status, audited, remark) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)',
-    [data.payment_no, data.payment_type, data.payment_date, data.related_type, data.related_id, data.customer_id, data.supplier_id, data.bank_account_id, data.amount, data.payment_method, data.status || 1, data.remark]
+    'INSERT INTO fin_payment (payment_no, payment_type, payment_date, related_type, related_id, related_no, partner_id, partner_name, customer_id, supplier_id, bank_account_id, amount, payment_method, operator_id, operator_name, status, audited, remark) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)',
+    [
+      paymentNo,
+      nvl(paymentType),
+      nvl(data.payment_date),
+      nvl(data.related_type),
+      nvl(data.related_id),
+      nvl(data.related_no),
+      nvl(data.partner_id),
+      nvl(data.partner_name),
+      nvl(data.customer_id),
+      nvl(data.supplier_id),
+      nvl(data.bank_account_id),
+      data.amount || 0,
+      nvl(data.payment_method),
+      nvl(data.operator_id),
+      nvl(data.operator_name || data.operator),
+      data.status || 1,
+      nvl(data.remark)
+    ]
   )
 }
 
 export async function updatePayment(id: number, data: Partial<PaymentRow>): Promise<number> {
-  const fields = Object.keys(data).map(f => `${f} = ?`).join(', ')
-  const values = [...Object.values(data), id]
-  return update(`UPDATE fin_payment SET ${fields} WHERE id = ?`, values)
+  const entries = Object.entries(data).filter(([, v]) => v !== undefined)
+  const sets = entries.map(([k]) => `${k} = ?`).join(', ')
+  if (!sets) return 0
+  const values = entries.map(([, v]) => nvl(v))
+  values.push(id)
+  return update(`UPDATE fin_payment SET ${sets} WHERE id = ?`, values)
 }
 
 export async function auditPayment(id: number, auditedBy: number, auditedAt: string): Promise<number> {
@@ -355,16 +460,20 @@ export async function findExpenseCategoryById(id: number): Promise<ExpenseCatego
 }
 
 export async function createExpenseCategory(data: Partial<ExpenseCategoryRow>): Promise<number> {
-  const fields = Object.keys(data)
-  const values = Object.values(data)
+  const entries = Object.entries(data).filter(([, v]) => v !== undefined)
+  const fields = entries.map(([k]) => k)
+  const values = entries.map(([, v]) => nvl(v))
   const placeholders = fields.map(() => '?').join(', ')
   return insert(`INSERT INTO fin_expense_category (${fields.join(', ')}) VALUES (${placeholders})`, values)
 }
 
 export async function updateExpenseCategory(id: number, data: Partial<ExpenseCategoryRow>): Promise<number> {
-  const fields = Object.keys(data).map(f => `${f} = ?`).join(', ')
-  const values = [...Object.values(data), id]
-  return update(`UPDATE fin_expense_category SET ${fields} WHERE id = ?`, values)
+  const entries = Object.entries(data).filter(([, v]) => v !== undefined)
+  const sets = entries.map(([k]) => `${k} = ?`).join(', ')
+  if (!sets) return 0
+  const values = entries.map(([, v]) => nvl(v))
+  values.push(id)
+  return update(`UPDATE fin_expense_category SET ${sets} WHERE id = ?`, values)
 }
 
 export async function softDeleteExpenseCategory(id: number): Promise<number> {
@@ -391,14 +500,24 @@ export async function findExpenseItems(expenseId: number): Promise<ExpenseItemRo
 }
 
 export async function createExpense(data: Partial<ExpenseRow>, items: ExpenseItemRow[]): Promise<number> {
+  const expenseNo = data.expense_no || genNo('EXP')
   const expenseId = await insert(
     'INSERT INTO fin_expense (expense_no, title, applicant_id, dept_id, expense_date, total_amount, status, audited, remark) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?)',
-    [data.expense_no, data.title, data.applicant_id, data.dept_id, data.expense_date, data.total_amount, data.status || 1, data.remark]
+    [
+      expenseNo,
+      data.title,
+      nvl(data.applicant_id),
+      nvl(data.dept_id),
+      nvl(data.expense_date),
+      data.total_amount || 0,
+      data.status || 1,
+      nvl(data.remark)
+    ]
   )
   for (const item of items) {
     await insert(
       'INSERT INTO fin_expense_item (expense_id, category_id, category_name, expense_date, amount, description) VALUES (?, ?, ?, ?, ?, ?)',
-      [expenseId, item.category_id, item.category_name, item.expense_date, item.amount, item.description]
+      [expenseId, nvl(item.category_id), nvl(item.category_name), nvl(item.expense_date), item.amount || 0, nvl(item.description)]
     )
   }
   return expenseId
@@ -432,16 +551,30 @@ export async function findDailyExpenseById(id: number): Promise<DailyExpenseRow 
 }
 
 export async function createDailyExpense(data: Partial<DailyExpenseRow>): Promise<number> {
+  const expenseNo = data.expense_no || genNo('DE')
   return insert(
     'INSERT INTO fin_daily_expense (expense_no, title, category_id, expense_date, amount, payment_method, bank_account_id, status, audited, remark) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?)',
-    [data.expense_no, data.title, data.category_id, data.expense_date, data.amount, data.payment_method, data.bank_account_id, data.status || 1, data.remark]
+    [
+      expenseNo,
+      data.title,
+      nvl(data.category_id),
+      nvl(data.expense_date),
+      data.amount || 0,
+      nvl(data.payment_method),
+      nvl(data.bank_account_id),
+      data.status || 1,
+      nvl(data.remark)
+    ]
   )
 }
 
 export async function updateDailyExpense(id: number, data: Partial<DailyExpenseRow>): Promise<number> {
-  const fields = Object.keys(data).map(f => `${f} = ?`).join(', ')
-  const values = [...Object.values(data), id]
-  return update(`UPDATE fin_daily_expense SET ${fields} WHERE id = ?`, values)
+  const entries = Object.entries(data).filter(([, v]) => v !== undefined)
+  const sets = entries.map(([k]) => `${k} = ?`).join(', ')
+  if (!sets) return 0
+  const values = entries.map(([, v]) => nvl(v))
+  values.push(id)
+  return update(`UPDATE fin_daily_expense SET ${sets} WHERE id = ?`, values)
 }
 
 export async function updateDailyExpenseStatus(id: number, status: number): Promise<number> {
@@ -469,14 +602,24 @@ export async function findVoucherItems(voucherId: number): Promise<VoucherItemRo
 }
 
 export async function createVoucher(data: Partial<VoucherRow>, items: VoucherItemRow[]): Promise<number> {
+  const voucherNo = data.voucher_no || genNo('V')
   const voucherId = await insert(
     'INSERT INTO fin_voucher (voucher_no, voucher_date, voucher_type, reference_no, total_debit, total_credit, status, posted, audited, remark) VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, ?)',
-    [data.voucher_no, data.voucher_date, data.voucher_type, data.reference_no, data.total_debit, data.total_credit, data.status || 1, data.remark]
+    [
+      voucherNo,
+      nvl(data.voucher_date),
+      nvl(data.voucher_type),
+      nvl(data.reference_no),
+      nvl(data.total_debit),
+      nvl(data.total_credit),
+      data.status || 1,
+      nvl(data.remark)
+    ]
   )
   for (const item of items) {
     await insert(
       'INSERT INTO fin_voucher_item (voucher_id, account_id, account_code, account_name, summary, debit_amount, credit_amount) VALUES (?, ?, ?, ?, ?, ?, ?)',
-      [voucherId, item.account_id, item.account_code, item.account_name, item.summary, item.debit_amount, item.credit_amount]
+      [voucherId, nvl(item.account_id), nvl(item.account_code), nvl(item.account_name), nvl(item.summary), nvl(item.debit_amount), nvl(item.credit_amount)]
     )
   }
   return voucherId

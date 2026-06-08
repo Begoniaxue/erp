@@ -1430,6 +1430,7 @@ async function initDatabase() {
       payment_type VARCHAR(20) NOT NULL COMMENT '类型:收款/付款/预收款/预付款',
       related_type VARCHAR(30) COMMENT '关联类型',
       related_id BIGINT COMMENT '关联单据ID',
+      related_no VARCHAR(30) COMMENT '关联单据号',
       customer_id BIGINT COMMENT '客户ID',
       supplier_id BIGINT COMMENT '供应商ID',
       business_type VARCHAR(30) COMMENT '业务类型:销售收款/采购付款/其他',
