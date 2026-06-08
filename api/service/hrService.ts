@@ -1,7 +1,7 @@
 import * as hrRepo from '../repository/hrRepo.js'
 
-export async function getPositionList() {
-  return hrRepo.findAllPositions()
+export async function getPositionList(params?: any) {
+  return hrRepo.findAllPositions(params)
 }
 
 export async function getPositionById(id: number) {
@@ -28,8 +28,8 @@ export async function deletePosition(id: number) {
   return hrRepo.softDeletePosition(id)
 }
 
-export async function getPositionLevelList() {
-  return hrRepo.findAllPositionLevels()
+export async function getPositionLevelList(params?: any) {
+  return hrRepo.findAllPositionLevels(params)
 }
 
 export async function getPositionLevelById(id: number) {
@@ -52,8 +52,8 @@ export async function deletePositionLevel(id: number) {
   return hrRepo.softDeletePositionLevel(id)
 }
 
-export async function getEmployeeDetailList() {
-  return hrRepo.findAllEmployeeDetails()
+export async function getEmployeeDetailList(params?: any) {
+  return hrRepo.findAllEmployeeDetails(params)
 }
 
 export async function getEmployeeDetailByEmpId(empId: number) {
@@ -76,8 +76,12 @@ export async function deleteEmployeeDetail(id: number) {
   return hrRepo.softDeleteEmployeeDetail(id)
 }
 
-export async function getContractList() {
-  return hrRepo.findAllContracts()
+export async function deleteEmployeeProfileByEmpId(empId: number) {
+  return hrRepo.softDeleteEmployeeProfileByEmpId(empId)
+}
+
+export async function getContractList(params?: any) {
+  return hrRepo.findAllContracts(params)
 }
 
 export async function getContractById(id: number) {
@@ -107,8 +111,8 @@ export async function deleteContract(id: number) {
   return hrRepo.softDeleteContract(id)
 }
 
-export async function getAttendanceInterfaceList() {
-  return hrRepo.findAllAttendanceInterfaces()
+export async function getAttendanceInterfaceList(params?: any) {
+  return hrRepo.findAllAttendanceInterfaces(params)
 }
 
 export async function getAttendanceInterfaceById(id: number) {
@@ -130,8 +134,12 @@ export async function deleteAttendanceInterface(id: number) {
   return hrRepo.softDeleteAttendanceInterface(id)
 }
 
-export async function getApprovalFlowList() {
-  return hrRepo.findAllApprovalFlows()
+export async function testAttendanceConnection(id: number) {
+  return hrRepo.testAttendanceConnection(id)
+}
+
+export async function getApprovalFlowList(params?: any) {
+  return hrRepo.findAllApprovalFlows(params)
 }
 
 export async function getApprovalFlowById(id: number) {
@@ -176,16 +184,28 @@ export async function deleteApprovalNode(id: number) {
   return hrRepo.softDeleteApprovalNode(id)
 }
 
-export async function getMyApprovalInstances(applicantId: number) {
-  return hrRepo.findMyApprovalInstances(applicantId)
+export async function getMyApprovalInstances(applicantId: number, params?: any) {
+  return hrRepo.findMyApprovalInstances(applicantId, params)
 }
 
-export async function getApprovalInstancesTodo(approverId: number) {
-  return hrRepo.findApprovalInstancesTodo(approverId)
+export async function getApprovalInstancesTodo(approverId: number, params?: any) {
+  return hrRepo.findApprovalInstancesTodo(approverId, params)
+}
+
+export async function getApprovalInstancesDone(approverId: number, params?: any) {
+  return hrRepo.findApprovalInstancesDone(approverId, params)
+}
+
+export async function getApprovalInstanceList(params?: any) {
+  return hrRepo.findAllApprovalInstances(params)
 }
 
 export async function getApprovalInstanceById(id: number) {
   return hrRepo.findApprovalInstanceById(id)
+}
+
+export async function getApprovalRecordList(instanceId: number) {
+  return hrRepo.findApprovalRecordsByInstanceId(instanceId)
 }
 
 export async function startApprovalInstance(data: any) {
@@ -276,8 +296,8 @@ export async function deleteApprovalInstance(id: number) {
   return hrRepo.softDeleteApprovalInstance(id)
 }
 
-export async function getLeaveRequestList() {
-  return hrRepo.findAllLeaveRequests()
+export async function getLeaveRequestList(params?: any) {
+  return hrRepo.findAllLeaveRequests(params)
 }
 
 export async function getLeaveRequestById(id: number) {
@@ -301,6 +321,10 @@ export async function updateLeaveRequest(id: number, data: any) {
 
 export async function deleteLeaveRequest(id: number) {
   return hrRepo.softDeleteLeaveRequest(id)
+}
+
+export async function cancelLeaveRequest(id: number) {
+  return hrRepo.cancelLeaveRequest(id)
 }
 
 export async function submitLeaveRequestForApproval(leaveId: number, applicantId: number, applicantName: string, deptId: number) {

@@ -8,9 +8,32 @@ const router = Router()
 
 router.use(authMiddleware)
 
-router.get('/positions', rbacMiddleware('hr:position:list'), async (_req: Request, res: Response): Promise<void> => {
+function parseQueryParams(req: Request): any {
+  const params: any = {}
+  if (req.query.keyword) params.keyword = String(req.query.keyword)
+  if (req.query.status !== undefined && req.query.status !== null && req.query.status !== '') {
+    params.status = Number(req.query.status)
+  }
+  if (req.query.page) params.page = Number(req.query.page)
+  if (req.query.pageSize) params.pageSize = Number(req.query.pageSize)
+  if (req.query.dept_id) params.dept_id = Number(req.query.dept_id)
+  if (req.query.position_id) params.position_id = Number(req.query.position_id)
+  if (req.query.contract_type) params.contract_type = String(req.query.contract_type)
+  if (req.query.leave_type) params.leave_type = String(req.query.leave_type)
+  if (req.query.provider_type) params.provider_type = String(req.query.provider_type)
+  if (req.query.interface_type) params.interface_type = String(req.query.interface_type)
+  if (req.query.instance_type) params.instance_type = String(req.query.instance_type)
+  if (req.query.flow_type) params.flow_type = String(req.query.flow_type)
+  if (req.query.start_date) params.start_date = String(req.query.start_date)
+  if (req.query.end_date) params.end_date = String(req.query.end_date)
+  if (req.query.action) params.action = String(req.query.action)
+  return params
+}
+
+// ==================== Position 岗位管理 ====================
+router.get('/positions', rbacMiddleware('hr:position:list'), async (req: Request, res: Response): Promise<void> => {
   try {
-    const list = await hrService.getPositionList()
+    const list = await hrService.getPositionList(parseQueryParams(req))
     success(res, list)
   } catch (error: any) {
     fail(res, error.message)
@@ -61,9 +84,10 @@ router.delete('/positions/:id', rbacMiddleware('hr:position:delete'), async (req
   }
 })
 
-router.get('/position-levels', rbacMiddleware('hr:positionLevel:list'), async (_req: Request, res: Response): Promise<void> => {
+// ==================== Position Level 职级管理 ====================
+router.get('/position-levels', rbacMiddleware('hr:positionLevel:list'), async (req: Request, res: Response): Promise<void> => {
   try {
-    const list = await hrService.getPositionLevelList()
+    const list = await hrService.getPositionLevelList(parseQueryParams(req))
     success(res, list)
   } catch (error: any) {
     fail(res, error.message)
@@ -114,16 +138,27 @@ router.delete('/position-levels/:id', rbacMiddleware('hr:positionLevel:delete'),
   }
 })
 
-router.get('/employee-details', rbacMiddleware('hr:employeeDetail:list'), async (_req: Request, res: Response): Promise<void> => {
+// ==================== Employee Profile 员工档案 (同时支持 /employee-profiles 和 /employee-details) ====================
+const employeeProfileListHandler = async (req: Request, res: Response): Promise<void> => {
   try {
-    const list = await hrService.getEmployeeDetailList()
+    const list = await hrService.getEmployeeDetailList(parseQueryParams(req))
     success(res, list)
   } catch (error: any) {
     fail(res, error.message)
   }
-})
+}
 
-router.get('/employee-details/emp/:empId', rbacMiddleware('hr:employeeDetail:list'), async (req: Request, res: Response): Promise<void> => {
+const employeeProfileGetHandler = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const id = Number(req.params.id)
+    const detail = await hrService.getEmployeeDetailByEmpId(id)
+    success(res, detail)
+  } catch (error: any) {
+    fail(res, error.message)
+  }
+}
+
+const employeeProfileGetByEmpHandler = async (req: Request, res: Response): Promise<void> => {
   try {
     const empId = Number(req.params.empId)
     const detail = await hrService.getEmployeeDetailByEmpId(empId)
@@ -131,9 +166,9 @@ router.get('/employee-details/emp/:empId', rbacMiddleware('hr:employeeDetail:lis
   } catch (error: any) {
     fail(res, error.message)
   }
-})
+}
 
-router.post('/employee-details', rbacMiddleware('hr:employeeDetail:add'), async (req: Request, res: Response): Promise<void> => {
+const employeeProfileCreateHandler = async (req: Request, res: Response): Promise<void> => {
   try {
     const { emp_id } = req.body
     if (!emp_id) {
@@ -145,9 +180,9 @@ router.post('/employee-details', rbacMiddleware('hr:employeeDetail:add'), async 
   } catch (error: any) {
     fail(res, error.message)
   }
-})
+}
 
-router.put('/employee-details/:id', rbacMiddleware('hr:employeeDetail:edit'), async (req: Request, res: Response): Promise<void> => {
+const employeeProfileUpdateHandler = async (req: Request, res: Response): Promise<void> => {
   try {
     const id = Number(req.params.id)
     await hrService.updateEmployeeDetail(id, req.body)
@@ -155,9 +190,9 @@ router.put('/employee-details/:id', rbacMiddleware('hr:employeeDetail:edit'), as
   } catch (error: any) {
     fail(res, error.message)
   }
-})
+}
 
-router.delete('/employee-details/:id', rbacMiddleware('hr:employeeDetail:delete'), async (req: Request, res: Response): Promise<void> => {
+const employeeProfileDeleteHandler = async (req: Request, res: Response): Promise<void> => {
   try {
     const id = Number(req.params.id)
     await hrService.deleteEmployeeDetail(id)
@@ -165,11 +200,28 @@ router.delete('/employee-details/:id', rbacMiddleware('hr:employeeDetail:delete'
   } catch (error: any) {
     fail(res, error.message)
   }
-})
+}
 
-router.get('/contracts', rbacMiddleware('hr:contract:list'), async (_req: Request, res: Response): Promise<void> => {
+// 旧路径 /employee-details
+router.get('/employee-details', rbacMiddleware('hr:employeeDetail:list'), employeeProfileListHandler)
+router.get('/employee-details/:id', rbacMiddleware('hr:employeeDetail:list'), employeeProfileGetHandler)
+router.get('/employee-details/emp/:empId', rbacMiddleware('hr:employeeDetail:list'), employeeProfileGetByEmpHandler)
+router.post('/employee-details', rbacMiddleware('hr:employeeDetail:add'), employeeProfileCreateHandler)
+router.put('/employee-details/:id', rbacMiddleware('hr:employeeDetail:edit'), employeeProfileUpdateHandler)
+router.delete('/employee-details/:id', rbacMiddleware('hr:employeeDetail:delete'), employeeProfileDeleteHandler)
+
+// 新路径 /employee-profiles (前端使用)
+router.get('/employee-profiles', rbacMiddleware('hr:employeeDetail:list'), employeeProfileListHandler)
+router.get('/employee-profiles/:id', rbacMiddleware('hr:employeeDetail:list'), employeeProfileGetHandler)
+router.get('/employee-profiles/emp/:empId', rbacMiddleware('hr:employeeDetail:list'), employeeProfileGetByEmpHandler)
+router.post('/employee-profiles', rbacMiddleware('hr:employeeDetail:add'), employeeProfileCreateHandler)
+router.put('/employee-profiles/:id', rbacMiddleware('hr:employeeDetail:edit'), employeeProfileUpdateHandler)
+router.delete('/employee-profiles/:id', rbacMiddleware('hr:employeeDetail:delete'), employeeProfileDeleteHandler)
+
+// ==================== Contract 合同管理 ====================
+router.get('/contracts', rbacMiddleware('hr:contract:list'), async (req: Request, res: Response): Promise<void> => {
   try {
-    const list = await hrService.getContractList()
+    const list = await hrService.getContractList(parseQueryParams(req))
     success(res, list)
   } catch (error: any) {
     fail(res, error.message)
@@ -240,16 +292,17 @@ router.delete('/contracts/:id', rbacMiddleware('hr:contract:delete'), async (req
   }
 })
 
-router.get('/attendance-interfaces', rbacMiddleware('hr:attendanceInterface:list'), async (_req: Request, res: Response): Promise<void> => {
+// ==================== Attendance Config 考勤配置 (同时支持 /attendance-configs 和 /attendance-interfaces) ====================
+const attendanceListHandler = async (req: Request, res: Response): Promise<void> => {
   try {
-    const list = await hrService.getAttendanceInterfaceList()
+    const list = await hrService.getAttendanceInterfaceList(parseQueryParams(req))
     success(res, list)
   } catch (error: any) {
     fail(res, error.message)
   }
-})
+}
 
-router.get('/attendance-interfaces/:id', rbacMiddleware('hr:attendanceInterface:list'), async (req: Request, res: Response): Promise<void> => {
+const attendanceGetHandler = async (req: Request, res: Response): Promise<void> => {
   try {
     const id = Number(req.params.id)
     const config = await hrService.getAttendanceInterfaceById(id)
@@ -257,13 +310,13 @@ router.get('/attendance-interfaces/:id', rbacMiddleware('hr:attendanceInterface:
   } catch (error: any) {
     fail(res, error.message)
   }
-})
+}
 
-router.post('/attendance-interfaces', rbacMiddleware('hr:attendanceInterface:add'), async (req: Request, res: Response): Promise<void> => {
+const attendanceCreateHandler = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { interface_code, interface_name } = req.body
-    if (!interface_code || !interface_name) {
-      fail(res, '接口编码和名称不能为空')
+    const configName = req.body.config_name || req.body.interface_name
+    if (!configName) {
+      fail(res, '配置名称不能为空')
       return
     }
     const id = await hrService.createAttendanceInterface(req.body)
@@ -271,9 +324,9 @@ router.post('/attendance-interfaces', rbacMiddleware('hr:attendanceInterface:add
   } catch (error: any) {
     fail(res, error.message)
   }
-})
+}
 
-router.put('/attendance-interfaces/:id', rbacMiddleware('hr:attendanceInterface:edit'), async (req: Request, res: Response): Promise<void> => {
+const attendanceUpdateHandler = async (req: Request, res: Response): Promise<void> => {
   try {
     const id = Number(req.params.id)
     await hrService.updateAttendanceInterface(id, req.body)
@@ -281,9 +334,9 @@ router.put('/attendance-interfaces/:id', rbacMiddleware('hr:attendanceInterface:
   } catch (error: any) {
     fail(res, error.message)
   }
-})
+}
 
-router.delete('/attendance-interfaces/:id', rbacMiddleware('hr:attendanceInterface:delete'), async (req: Request, res: Response): Promise<void> => {
+const attendanceDeleteHandler = async (req: Request, res: Response): Promise<void> => {
   try {
     const id = Number(req.params.id)
     await hrService.deleteAttendanceInterface(id)
@@ -291,11 +344,38 @@ router.delete('/attendance-interfaces/:id', rbacMiddleware('hr:attendanceInterfa
   } catch (error: any) {
     fail(res, error.message)
   }
-})
+}
 
-router.get('/approval-flows', rbacMiddleware('hr:approvalFlow:list'), async (_req: Request, res: Response): Promise<void> => {
+const attendanceTestHandler = async (req: Request, res: Response): Promise<void> => {
   try {
-    const list = await hrService.getApprovalFlowList()
+    const id = Number(req.params.id)
+    const result = await hrService.testAttendanceConnection(id)
+    success(res, { connected: result })
+  } catch (error: any) {
+    fail(res, error.message)
+  }
+}
+
+// 旧路径 /attendance-interfaces
+router.get('/attendance-interfaces', rbacMiddleware('hr:attendanceInterface:list'), attendanceListHandler)
+router.get('/attendance-interfaces/:id', rbacMiddleware('hr:attendanceInterface:list'), attendanceGetHandler)
+router.post('/attendance-interfaces', rbacMiddleware('hr:attendanceInterface:add'), attendanceCreateHandler)
+router.put('/attendance-interfaces/:id', rbacMiddleware('hr:attendanceInterface:edit'), attendanceUpdateHandler)
+router.delete('/attendance-interfaces/:id', rbacMiddleware('hr:attendanceInterface:delete'), attendanceDeleteHandler)
+router.post('/attendance-interfaces/:id/test', rbacMiddleware('hr:attendanceInterface:edit'), attendanceTestHandler)
+
+// 新路径 /attendance-configs (前端使用)
+router.get('/attendance-configs', rbacMiddleware('hr:attendanceInterface:list'), attendanceListHandler)
+router.get('/attendance-configs/:id', rbacMiddleware('hr:attendanceInterface:list'), attendanceGetHandler)
+router.post('/attendance-configs', rbacMiddleware('hr:attendanceInterface:add'), attendanceCreateHandler)
+router.put('/attendance-configs/:id', rbacMiddleware('hr:attendanceInterface:edit'), attendanceUpdateHandler)
+router.delete('/attendance-configs/:id', rbacMiddleware('hr:attendanceInterface:delete'), attendanceDeleteHandler)
+router.post('/attendance-configs/:id/test', rbacMiddleware('hr:attendanceInterface:edit'), attendanceTestHandler)
+
+// ==================== Approval Flow 审批流程 ====================
+router.get('/approval-flows', rbacMiddleware('hr:approvalFlow:list'), async (req: Request, res: Response): Promise<void> => {
+  try {
+    const list = await hrService.getApprovalFlowList(parseQueryParams(req))
     success(res, list)
   } catch (error: any) {
     fail(res, error.message)
@@ -314,12 +394,13 @@ router.get('/approval-flows/:id', rbacMiddleware('hr:approvalFlow:list'), async 
 
 router.post('/approval-flows', rbacMiddleware('hr:approvalFlow:add'), async (req: Request, res: Response): Promise<void> => {
   try {
-    const { data, nodes } = req.body
+    const data = req.body.data || req.body
+    const nodes = req.body.nodes || []
     if (!data?.flow_code || !data?.flow_name) {
       fail(res, '流程编码和名称不能为空')
       return
     }
-    const id = await hrService.createApprovalFlow(data, nodes || [])
+    const id = await hrService.createApprovalFlow(data, nodes)
     success(res, { id })
   } catch (error: any) {
     fail(res, error.message)
@@ -346,7 +427,8 @@ router.delete('/approval-flows/:id', rbacMiddleware('hr:approvalFlow:delete'), a
   }
 })
 
-router.get('/approval-flows/:flowId/nodes', rbacMiddleware('hr:approvalFlow:list'), async (req: Request, res: Response): Promise<void> => {
+// ==================== Approval Flow Nodes 审批流程节点 (同时支持两种路径) ====================
+const approvalNodesListHandler = async (req: Request, res: Response): Promise<void> => {
   try {
     const flowId = Number(req.params.flowId)
     const nodes = await hrService.getApprovalNodesByFlowId(flowId)
@@ -354,59 +436,108 @@ router.get('/approval-flows/:flowId/nodes', rbacMiddleware('hr:approvalFlow:list
   } catch (error: any) {
     fail(res, error.message)
   }
-})
+}
 
-router.post('/approval-nodes', rbacMiddleware('hr:approvalFlow:add'), async (req: Request, res: Response): Promise<void> => {
+const approvalNodeCreateHandler = async (req: Request, res: Response): Promise<void> => {
   try {
-    const id = await hrService.createApprovalNode(req.body)
+    const flowId = req.params.flowId ? Number(req.params.flowId) : req.body.flow_id
+    const data = { ...req.body, flow_id: flowId }
+    const id = await hrService.createApprovalNode(data)
     success(res, { id })
   } catch (error: any) {
     fail(res, error.message)
   }
-})
+}
 
-router.put('/approval-nodes/:id', rbacMiddleware('hr:approvalFlow:edit'), async (req: Request, res: Response): Promise<void> => {
+const approvalNodeUpdateHandler = async (req: Request, res: Response): Promise<void> => {
   try {
-    const id = Number(req.params.id)
+    const id = Number(req.params.nodeId || req.params.id)
     await hrService.updateApprovalNode(id, req.body)
     success(res, null, '更新成功')
   } catch (error: any) {
     fail(res, error.message)
   }
-})
+}
 
-router.delete('/approval-nodes/:id', rbacMiddleware('hr:approvalFlow:delete'), async (req: Request, res: Response): Promise<void> => {
+const approvalNodeDeleteHandler = async (req: Request, res: Response): Promise<void> => {
   try {
-    const id = Number(req.params.id)
+    const id = Number(req.params.nodeId || req.params.id)
     await hrService.deleteApprovalNode(id)
     success(res, null, '删除成功')
   } catch (error: any) {
     fail(res, error.message)
   }
-})
+}
 
-router.get('/approval-instances/my', rbacMiddleware('hr:approvalInstance:list'), async (req: Request, res: Response): Promise<void> => {
+// 路径 1: /approval-flows/:flowId/nodes (前端使用)
+router.get('/approval-flows/:flowId/nodes', rbacMiddleware('hr:approvalFlow:list'), approvalNodesListHandler)
+router.post('/approval-flows/:flowId/nodes', rbacMiddleware('hr:approvalFlow:add'), approvalNodeCreateHandler)
+router.put('/approval-flows/:flowId/nodes/:nodeId', rbacMiddleware('hr:approvalFlow:edit'), approvalNodeUpdateHandler)
+router.delete('/approval-flows/:flowId/nodes/:nodeId', rbacMiddleware('hr:approvalFlow:delete'), approvalNodeDeleteHandler)
+
+// 路径 2: /approval-nodes (旧路径)
+router.get('/approval-nodes/flow/:flowId', rbacMiddleware('hr:approvalFlow:list'), approvalNodesListHandler)
+router.post('/approval-nodes', rbacMiddleware('hr:approvalFlow:add'), approvalNodeCreateHandler)
+router.put('/approval-nodes/:id', rbacMiddleware('hr:approvalFlow:edit'), approvalNodeUpdateHandler)
+router.delete('/approval-nodes/:id', rbacMiddleware('hr:approvalFlow:delete'), approvalNodeDeleteHandler)
+
+// ==================== My Approval 我的审批 (前端: /my-approval/*, 旧路径: /approval-instances/*) ====================
+const myApprovalTodoHandler = async (req: Request, res: Response): Promise<void> => {
   try {
     const userId = req.user?.userId
     if (!userId) {
       fail(res, '用户信息不存在')
       return
     }
-    const list = await hrService.getMyApprovalInstances(userId)
+    const list = await hrService.getApprovalInstancesTodo(userId, parseQueryParams(req))
     success(res, list)
   } catch (error: any) {
     fail(res, error.message)
   }
-})
+}
 
-router.get('/approval-instances/todo', rbacMiddleware('hr:approvalInstance:list'), async (req: Request, res: Response): Promise<void> => {
+const myApprovalDoneHandler = async (req: Request, res: Response): Promise<void> => {
   try {
     const userId = req.user?.userId
     if (!userId) {
       fail(res, '用户信息不存在')
       return
     }
-    const list = await hrService.getApprovalInstancesTodo(userId)
+    const list = await hrService.getApprovalInstancesDone(userId, parseQueryParams(req))
+    success(res, list)
+  } catch (error: any) {
+    fail(res, error.message)
+  }
+}
+
+const myApprovalInitiatedHandler = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const userId = req.user?.userId
+    if (!userId) {
+      fail(res, '用户信息不存在')
+      return
+    }
+    const list = await hrService.getMyApprovalInstances(userId, parseQueryParams(req))
+    success(res, list)
+  } catch (error: any) {
+    fail(res, error.message)
+  }
+}
+
+// 前端路径: /my-approval/*
+router.get('/my-approval/todo', rbacMiddleware('hr:approvalInstance:list'), myApprovalTodoHandler)
+router.get('/my-approval/done', rbacMiddleware('hr:approvalInstance:list'), myApprovalDoneHandler)
+router.get('/my-approval/initiated', rbacMiddleware('hr:approvalInstance:list'), myApprovalInitiatedHandler)
+
+// 旧路径: /approval-instances/*
+router.get('/approval-instances/todo', rbacMiddleware('hr:approvalInstance:list'), myApprovalTodoHandler)
+router.get('/approval-instances/done', rbacMiddleware('hr:approvalInstance:list'), myApprovalDoneHandler)
+router.get('/approval-instances/my', rbacMiddleware('hr:approvalInstance:list'), myApprovalInitiatedHandler)
+
+// ==================== Approval Instance 审批实例 ====================
+router.get('/approval-instances', rbacMiddleware('hr:approvalInstance:list'), async (req: Request, res: Response): Promise<void> => {
+  try {
+    const list = await hrService.getApprovalInstanceList(parseQueryParams(req))
     success(res, list)
   } catch (error: any) {
     fail(res, error.message)
@@ -418,6 +549,16 @@ router.get('/approval-instances/:id', rbacMiddleware('hr:approvalInstance:list')
     const id = Number(req.params.id)
     const instance = await hrService.getApprovalInstanceById(id)
     success(res, instance)
+  } catch (error: any) {
+    fail(res, error.message)
+  }
+})
+
+router.get('/approval-instances/:id/records', rbacMiddleware('hr:approvalInstance:list'), async (req: Request, res: Response): Promise<void> => {
+  try {
+    const id = Number(req.params.id)
+    const records = await hrService.getApprovalRecordList(id)
+    success(res, records)
   } catch (error: any) {
     fail(res, error.message)
   }
@@ -476,9 +617,10 @@ router.delete('/approval-instances/:id', rbacMiddleware('hr:approvalInstance:del
   }
 })
 
-router.get('/leave-requests', rbacMiddleware('hr:leave:list'), async (_req: Request, res: Response): Promise<void> => {
+// ==================== Leave Request 请假申请 ====================
+router.get('/leave-requests', rbacMiddleware('hr:leave:list'), async (req: Request, res: Response): Promise<void> => {
   try {
-    const list = await hrService.getLeaveRequestList()
+    const list = await hrService.getLeaveRequestList(parseQueryParams(req))
     success(res, list)
   } catch (error: any) {
     fail(res, error.message)
@@ -534,6 +676,16 @@ router.delete('/leave-requests/:id', rbacMiddleware('hr:leave:delete'), async (r
     const id = Number(req.params.id)
     await hrService.deleteLeaveRequest(id)
     success(res, null, '删除成功')
+  } catch (error: any) {
+    fail(res, error.message)
+  }
+})
+
+router.post('/leave-requests/:id/cancel', rbacMiddleware('hr:leave:edit'), async (req: Request, res: Response): Promise<void> => {
+  try {
+    const id = Number(req.params.id)
+    await hrService.cancelLeaveRequest(id)
+    success(res, null, '撤销成功')
   } catch (error: any) {
     fail(res, error.message)
   }
