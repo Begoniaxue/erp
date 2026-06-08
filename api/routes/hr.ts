@@ -170,9 +170,9 @@ const employeeProfileGetByEmpHandler = async (req: Request, res: Response): Prom
 
 const employeeProfileCreateHandler = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { emp_id } = req.body
-    if (!emp_id) {
-      fail(res, '员工ID不能为空')
+    const { emp_id, emp_name, emp_no, dept_id } = req.body
+    if (!emp_id && (!emp_name || !emp_no || !dept_id)) {
+      fail(res, '请填写员工姓名、工号、部门，或提供员工ID')
       return
     }
     const id = await hrService.createEmployeeDetail(req.body)

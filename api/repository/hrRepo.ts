@@ -449,19 +449,25 @@ export async function findAllEmployeeDetails(params?: any): Promise<any> {
   }
   sql += ' ORDER BY e.created_at DESC'
   let list = await query<any>(sql, values)
-  list = list.map((item: any) => ({
-    ...item,
-    emp_id: item.id,
-    detail_id: item.detail_id,
-    position_name: item.position_name_detail || item.position,
-    level_id: item.position_level_id,
-    level_name: item.level_name,
-    birthday: item.birth_date,
-    id_card: item.id_card,
-    ethnicity: item.nationality,
-    home_address: item.address,
-    current_address: item.address
-  }))
+  list = list.map((item: any) => {
+    let genderNum = 1
+    if (item.gender === '女' || item.gender === 0 || item.gender === '0') genderNum = 0
+    else if (item.gender === '男' || item.gender === 1 || item.gender === '1') genderNum = 1
+    return {
+      ...item,
+      emp_id: item.id,
+      detail_id: item.detail_id,
+      position_name: item.position_name_detail || item.position,
+      level_id: item.position_level_id,
+      level_name: item.level_name,
+      birthday: item.birth_date,
+      id_card: item.id_card,
+      ethnicity: item.nationality,
+      home_address: item.address,
+      current_address: item.address,
+      gender: genderNum
+    }
+  })
   const total = list.length
   if (params?.page && params?.pageSize) {
     const start = (params.page - 1) * params.pageSize
@@ -493,6 +499,9 @@ export async function findEmployeeDetailByEmpId(empId: number): Promise<any | nu
   `
   const item = await queryOne<any>(sql, [empId])
   if (!item) return null
+  let genderNum = 1
+  if (item.gender === '女' || item.gender === 0 || item.gender === '0') genderNum = 0
+  else if (item.gender === '男' || item.gender === 1 || item.gender === '1') genderNum = 1
   return {
     ...item,
     emp_id: item.id,
@@ -504,7 +513,8 @@ export async function findEmployeeDetailByEmpId(empId: number): Promise<any | nu
     id_card: item.id_card,
     ethnicity: item.nationality,
     home_address: item.address,
-    current_address: item.address
+    current_address: item.address,
+    gender: genderNum
   }
 }
 
@@ -513,8 +523,61 @@ export async function findEmployeeDetailById(id: number): Promise<EmployeeDetail
 }
 
 export async function createEmployeeDetail(data: any): Promise<number> {
+  let employeeId = data.emp_id || data.employee_id
+
+  if (!employeeId && (data.emp_name || data.emp_no || data.dept_id)) {
+    let genderStr = '男'
+    if (data.gender !== undefined) {
+      if (data.gender === 1 || data.gender === '1' || data.gender === '男') genderStr = '男'
+      else if (data.gender === 0 || data.gender === '0' || data.gender === '女') genderStr = '女'
+      else genderStr = String(data.gender)
+    }
+
+    let positionName = ''
+    if (data.position_id) {
+      const pos = await queryOne<any>('SELECT position_name FROM hr_position WHERE id = ?', [data.position_id])
+      positionName = pos?.position_name || data.position || ''
+    } else if (data.position) {
+      positionName = data.position
+    }
+
+    const empDbData: any = {
+      emp_name: data.emp_name || '',
+      emp_no: data.emp_no || `EMP${Date.now()}`,
+      gender: genderStr,
+      phone: data.phone || '',
+      email: data.email || '',
+      dept_id: data.dept_id || 0,
+      position: positionName,
+      hire_date: data.hire_date || null,
+      status: data.status ?? 1
+    }
+
+    if (empDbData.emp_no && empDbData.emp_name) {
+      const existing = await queryOne<any>('SELECT id FROM sys_employee WHERE emp_no = ? AND is_deleted = 0', [empDbData.emp_no])
+      if (existing) {
+        employeeId = existing.id
+        const empFields = Object.keys(empDbData).filter(k => empDbData[k] !== undefined && empDbData[k] !== null && empDbData[k] !== '')
+        if (empFields.length > 0) {
+          const setClause = empFields.map(f => `${f} = ?`).join(', ')
+          const empValues = [...empFields.map(f => empDbData[f]), employeeId]
+          await update(`UPDATE sys_employee SET ${setClause} WHERE id = ?`, empValues)
+        }
+      } else {
+        const empFields = Object.keys(empDbData)
+        const empValues = Object.values(empDbData)
+        const placeholders = empFields.map(() => '?').join(', ')
+        employeeId = await insert(`INSERT INTO sys_employee (${empFields.join(', ')}) VALUES (${placeholders})`, empValues)
+      }
+    }
+  }
+
+  if (!employeeId) {
+    throw new Error('员工基本信息不完整，请填写姓名、工号、部门')
+  }
+
   const dbData: any = {
-    employee_id: data.emp_id || data.employee_id,
+    employee_id: employeeId,
     emp_no: data.emp_no || '',
     position_id: data.position_id || null,
     position_level_id: data.level_id || data.position_level_id || null,
@@ -545,7 +608,13 @@ export async function createEmployeeDetail(data: any): Promise<number> {
     if (data.emp_name !== undefined) empUpdate.emp_name = data.emp_name
     if (data.phone !== undefined) empUpdate.phone = data.phone
     if (data.email !== undefined) empUpdate.email = data.email
-    if (data.gender !== undefined) empUpdate.gender = data.gender
+    if (data.gender !== undefined) {
+      let g = '男'
+      if (data.gender === 1 || data.gender === '1' || data.gender === '男') g = '男'
+      else if (data.gender === 0 || data.gender === '0' || data.gender === '女') g = '女'
+      else g = String(data.gender)
+      empUpdate.gender = g
+    }
     if (Object.keys(empUpdate).length > 0) {
       const fields = Object.keys(empUpdate).map(f => `${f} = ?`).join(', ')
       const values = [...Object.values(empUpdate), dbData.employee_id]
@@ -597,7 +666,13 @@ export async function updateEmployeeDetail(id: number, data: any): Promise<numbe
     if (data.emp_name !== undefined) empUpdate.emp_name = data.emp_name
     if (data.phone !== undefined) empUpdate.phone = data.phone
     if (data.email !== undefined) empUpdate.email = data.email
-    if (data.gender !== undefined) empUpdate.gender = data.gender
+    if (data.gender !== undefined) {
+      let g = '男'
+      if (data.gender === 1 || data.gender === '1' || data.gender === '男') g = '男'
+      else if (data.gender === 0 || data.gender === '0' || data.gender === '女') g = '女'
+      else g = String(data.gender)
+      empUpdate.gender = g
+    }
     if (Object.keys(empUpdate).length > 0) {
       const fields = Object.keys(empUpdate).map(f => `${f} = ?`).join(', ')
       const values = [...Object.values(empUpdate), empId]
@@ -613,7 +688,13 @@ export async function updateEmployeeDetail(id: number, data: any): Promise<numbe
     if (data.emp_name !== undefined) empUpdate.emp_name = data.emp_name
     if (data.phone !== undefined) empUpdate.phone = data.phone
     if (data.email !== undefined) empUpdate.email = data.email
-    if (data.gender !== undefined) empUpdate.gender = data.gender
+    if (data.gender !== undefined) {
+      let g = '男'
+      if (data.gender === 1 || data.gender === '1' || data.gender === '男') g = '男'
+      else if (data.gender === 0 || data.gender === '0' || data.gender === '女') g = '女'
+      else g = String(data.gender)
+      empUpdate.gender = g
+    }
     if (Object.keys(empUpdate).length > 0) {
       const fields = Object.keys(empUpdate).map(f => `${f} = ?`).join(', ')
       const values = [...Object.values(empUpdate), data.emp_id]
