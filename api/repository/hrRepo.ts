@@ -241,33 +241,61 @@ export async function findAllPositions(params?: any): Promise<any[]> {
   }
   sql += ' ORDER BY p.sort ASC, p.created_at DESC'
   const list = await query<any>(sql, values)
-  const total = list.length
+  const processedList = list.map((item: any) => ({
+    ...item,
+    responsibility: item.description || ''
+  }))
+  const total = processedList.length
   if (params?.page && params?.pageSize) {
     const start = (params.page - 1) * params.pageSize
-    const pagedList = list.slice(start, start + params.pageSize)
+    const pagedList = processedList.slice(start, start + params.pageSize)
     return { list: pagedList, total }
   }
-  return { list, total }
+  return { list: processedList, total }
 }
 
-export async function findPositionById(id: number): Promise<PositionRow | null> {
-  return queryOne<PositionRow>('SELECT * FROM hr_position WHERE id = ? AND is_deleted = 0', [id])
+export async function findPositionById(id: number): Promise<any | null> {
+  const item = await queryOne<any>('SELECT * FROM hr_position WHERE id = ? AND is_deleted = 0', [id])
+  if (!item) return null
+  return {
+    ...item,
+    responsibility: item.description || ''
+  }
 }
 
 export async function findPositionByCode(positionCode: string): Promise<PositionRow | null> {
   return queryOne<PositionRow>('SELECT * FROM hr_position WHERE position_code = ? AND is_deleted = 0', [positionCode])
 }
 
-export async function createPosition(data: Partial<PositionRow>): Promise<number> {
-  const fields = Object.keys(data)
-  const values = Object.values(data)
+export async function createPosition(data: any): Promise<number> {
+  const dbData: any = {}
+  if (data.position_code !== undefined) dbData.position_code = data.position_code
+  if (data.position_name !== undefined) dbData.position_name = data.position_name
+  if (data.dept_id !== undefined) dbData.dept_id = data.dept_id
+  if (data.responsibility !== undefined) dbData.description = data.responsibility
+  else if (data.description !== undefined) dbData.description = data.description
+  if (data.requirement !== undefined) dbData.requirement = data.requirement
+  if (data.sort !== undefined) dbData.sort = data.sort
+  if (data.status !== undefined) dbData.status = data.status
+  const fields = Object.keys(dbData)
+  const values = Object.values(dbData)
   const placeholders = fields.map(() => '?').join(', ')
   return insert(`INSERT INTO hr_position (${fields.join(', ')}) VALUES (${placeholders})`, values)
 }
 
-export async function updatePosition(id: number, data: Partial<PositionRow>): Promise<number> {
-  const fields = Object.keys(data).map(f => `${f} = ?`).join(', ')
-  const values = [...Object.values(data), id]
+export async function updatePosition(id: number, data: any): Promise<number> {
+  const dbData: any = {}
+  if (data.position_code !== undefined) dbData.position_code = data.position_code
+  if (data.position_name !== undefined) dbData.position_name = data.position_name
+  if (data.dept_id !== undefined) dbData.dept_id = data.dept_id
+  if (data.responsibility !== undefined) dbData.description = data.responsibility
+  else if (data.description !== undefined) dbData.description = data.description
+  if (data.requirement !== undefined) dbData.requirement = data.requirement
+  if (data.sort !== undefined) dbData.sort = data.sort
+  if (data.status !== undefined) dbData.status = data.status
+  if (Object.keys(dbData).length === 0) return 0
+  const fields = Object.keys(dbData).map(f => `${f} = ?`).join(', ')
+  const values = [...Object.values(dbData), id]
   return update(`UPDATE hr_position SET ${fields} WHERE id = ?`, values)
 }
 
