@@ -19,9 +19,14 @@ export function getPool(): mysql.Pool {
   return pool
 }
 
+function cleanParams(params?: any[]): any[] | undefined {
+  if (!params) return params
+  return params.map(p => (p === undefined ? null : p))
+}
+
 export async function query<T = any>(sql: string, params?: any[]): Promise<T[]> {
   const p = getPool()
-  const [rows] = await p.execute(sql, params)
+  const [rows] = await p.execute(sql, cleanParams(params))
   return rows as T[]
 }
 
@@ -32,18 +37,18 @@ export async function queryOne<T = any>(sql: string, params?: any[]): Promise<T 
 
 export async function insert(sql: string, params?: any[]): Promise<number> {
   const p = getPool()
-  const [result] = await p.execute(sql, params)
+  const [result] = await p.execute(sql, cleanParams(params))
   return (result as any).insertId
 }
 
 export async function update(sql: string, params?: any[]): Promise<number> {
   const p = getPool()
-  const [result] = await p.execute(sql, params)
+  const [result] = await p.execute(sql, cleanParams(params))
   return (result as any).affectedRows
 }
 
 export async function remove(sql: string, params?: any[]): Promise<number> {
   const p = getPool()
-  const [result] = await p.execute(sql, params)
+  const [result] = await p.execute(sql, cleanParams(params))
   return (result as any).affectedRows
 }
