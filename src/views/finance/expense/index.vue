@@ -295,7 +295,7 @@ async function handleSubmit() {
     } else {
       res = await createExpense({ data: { ...form }, items: [] })
     }
-    if (res && res.data !== null && res.data !== undefined) {
+    if (res && res.code === 0) {
       ElMessage.success(isEdit.value ? '修改成功' : '新增成功')
       dialogVisible.value = false
       loadData()

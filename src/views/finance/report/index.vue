@@ -193,10 +193,36 @@ function loadData() {
 
   trendChartOption.value = {
     tooltip: { trigger: 'axis' },
-    legend: { data: ['收入', '支出', '净利润'] },
-    grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
-    xAxis: { type: 'category', boundaryGap: false, data: months },
-    yAxis: { type: 'value', name: '金额(元)' },
+    legend: {
+      data: ['收入', '支出', '净利润'],
+      top: 10,
+      textStyle: {
+        fontSize: 12
+      }
+    },
+    grid: {
+      left: '3%',
+      right: '4%',
+      bottom: '15%',
+      top: 50,
+      containLabel: true
+    },
+    xAxis: {
+      type: 'category',
+      boundaryGap: false,
+      data: months,
+      axisLabel: {
+        fontSize: 11,
+        margin: 8
+      }
+    },
+    yAxis: {
+      type: 'value',
+      name: '金额(元)',
+      nameTextStyle: {
+        fontSize: 11
+      }
+    },
     series: [
       {
         name: '收入',
@@ -227,12 +253,26 @@ function loadData() {
 
   expensePieOption.value = {
     tooltip: { trigger: 'item', formatter: '{b}: ¥{c} ({d}%)' },
-    legend: { orient: 'vertical', left: 'left' },
+    legend: {
+      orient: 'vertical',
+      left: 10,
+      top: 'center',
+      textStyle: {
+        fontSize: 11
+      }
+    },
+    grid: {
+      left: '30%',
+      right: '5%',
+      top: '10%',
+      bottom: '10%'
+    },
     series: [
       {
         name: '支出构成',
         type: 'pie',
         radius: ['40%', '70%'],
+        center: ['60%', '50%'],
         avoidLabelOverlap: false,
         itemStyle: { borderRadius: 10, borderColor: '#fff', borderWidth: 2 },
         label: { show: false },
@@ -255,10 +295,36 @@ function loadData() {
 
   incomeBarOption.value = {
     tooltip: { trigger: 'axis' },
-    legend: { data: ['销售收入', '服务收入', '其他收入'] },
-    grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
-    xAxis: { type: 'category', data: months },
-    yAxis: { type: 'value', name: '金额(元)' },
+    legend: {
+      data: ['销售收入', '服务收入', '其他收入'],
+      top: 10,
+      textStyle: {
+        fontSize: 12
+      }
+    },
+    grid: {
+      left: '3%',
+      right: '4%',
+      bottom: '15%',
+      top: 50,
+      containLabel: true
+    },
+    xAxis: {
+      type: 'category',
+      data: months,
+      axisLabel: {
+        fontSize: 11,
+        margin: 8,
+        rotate: 0
+      }
+    },
+    yAxis: {
+      type: 'value',
+      name: '金额(元)',
+      nameTextStyle: {
+        fontSize: 11
+      }
+    },
     series: [
       {
         name: '销售收入',
