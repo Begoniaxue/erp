@@ -69,7 +69,7 @@ export async function getDashboardStats(filters: any = {}): Promise<any> {
       (SELECT COUNT(*) FROM mrp_work_order WHERE is_deleted = 0 AND ${dateCondition}) as production_order_count,
       (SELECT COALESCE(SUM(CASE WHEN payment_type IN ('receive', 'pre_receive') AND audited = 1 THEN amount ELSE 0 END), 0) FROM fin_payment WHERE is_deleted = 0 AND ${finDateCondition}) as total_income,
       (SELECT COALESCE(SUM(CASE WHEN payment_type IN ('pay', 'pre_pay') AND audited = 1 THEN amount ELSE 0 END), 0) FROM fin_payment WHERE is_deleted = 0 AND ${finDateCondition}) as total_expense
-  `, [...params, ...params, ...finParams, ...finParams])
+  `, [...params, ...params, ...params, ...params, ...params, ...finParams, ...finParams])
 
   return result
 }
