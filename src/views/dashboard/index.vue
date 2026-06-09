@@ -79,6 +79,7 @@ const stats = reactive({
 })
 
 const quickEntries = [
+  { label: '数据大屏', path: '/dashboard/bigscreen', icon: 'DataLine', color: '#EC4899' },
   { label: '员工管理', path: '/system/employee', icon: 'Avatar', color: '#3B82F6' },
   { label: '部门管理', path: '/system/dept', icon: 'OfficeBuilding', color: '#10B981' },
   { label: '角色管理', path: '/system/role', icon: 'UserFilled', color: '#F59E0B' },

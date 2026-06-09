@@ -67,8 +67,22 @@ export const usePermissionStore = defineStore('permission', () => {
       const dashboardRoute: RouteRecordRaw = {
         path: '/dashboard',
         name: 'Dashboard',
-        component: () => import('@/views/dashboard/index.vue'),
-        meta: { title: '系统主页', icon: 'HomeFilled', affix: true },
+        redirect: '/dashboard/index',
+        meta: { title: '数据看板', icon: 'HomeFilled' },
+        children: [
+          {
+            path: 'index',
+            name: 'DashboardIndex',
+            component: () => import('@/views/dashboard/index.vue'),
+            meta: { title: '系统主页', icon: 'HomeFilled', affix: true },
+          },
+          {
+            path: 'bigscreen',
+            name: 'DashboardBigScreen',
+            component: () => import('@/views/dashboard/bigscreen/index.vue'),
+            meta: { title: '数据大屏', icon: 'DataLine', permission: 'dashboard:bigscreen:view' },
+          },
+        ],
       }
 
       const systemRoute: RouteRecordRaw = {

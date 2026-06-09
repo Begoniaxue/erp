@@ -4,6 +4,10 @@ export function getDeptTree() {
   return request.get('/api/depts')
 }
 
+export function getDeptList() {
+  return request.get('/api/depts/list')
+}
+
 export function getDeptById(id: number) {
   return request.get(`/api/depts/${id}`)
 }

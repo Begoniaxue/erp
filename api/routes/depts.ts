@@ -17,6 +17,15 @@ router.get('/', rbacMiddleware('system:dept:list'), async (_req: Request, res: R
   }
 })
 
+router.get('/list', rbacMiddleware('system:dept:list'), async (_req: Request, res: Response): Promise<void> => {
+  try {
+    const list = await deptService.getDeptList()
+    success(res, list)
+  } catch (error: any) {
+    fail(res, error.message)
+  }
+})
+
 router.get('/:id', rbacMiddleware('system:dept:list'), async (req: Request, res: Response): Promise<void> => {
   try {
     const id = Number(req.params.id)

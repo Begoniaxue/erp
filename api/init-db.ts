@@ -1812,6 +1812,64 @@ async function initDatabase() {
   `)
 
   console.log('Finance and HR tables created/verified')
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS rpt_report_template (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      template_name VARCHAR(100) NOT NULL COMMENT '模板名称',
+      template_type VARCHAR(50) NOT NULL COMMENT '模板类型:purchase/sales/inventory/production/finance',
+      report_type VARCHAR(50) NOT NULL COMMENT '报表类型',
+      layout_config JSON COMMENT '布局配置',
+      chart_config JSON COMMENT '图表配置',
+      is_default TINYINT NOT NULL DEFAULT 0 COMMENT '是否默认模板',
+      created_by BIGINT COMMENT '创建人ID',
+      is_deleted TINYINT NOT NULL DEFAULT 0,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      INDEX idx_template_type (template_type),
+      INDEX idx_created_by (created_by)
+    ) ENGINE=InnoDB COMMENT='报表模板表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS rpt_query_condition (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      condition_name VARCHAR(100) NOT NULL COMMENT '条件名称',
+      report_type VARCHAR(50) NOT NULL COMMENT '报表类型',
+      condition_data JSON NOT NULL COMMENT '条件数据',
+      created_by BIGINT COMMENT '创建人ID',
+      is_deleted TINYINT NOT NULL DEFAULT 0,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      INDEX idx_report_type (report_type),
+      INDEX idx_created_by (created_by)
+    ) ENGINE=InnoDB COMMENT='常用查询条件表'
+  `)
+
+  await connection.execute(`
+    CREATE TABLE IF NOT EXISTS rpt_todo_alert (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      alert_type VARCHAR(50) NOT NULL COMMENT '预警类型:purchase/sales/inventory/production/finance',
+      alert_title VARCHAR(200) NOT NULL COMMENT '预警标题',
+      alert_content TEXT COMMENT '预警内容',
+      alert_level TINYINT NOT NULL DEFAULT 1 COMMENT '预警级别:1-普通 2-重要 3-紧急',
+      related_type VARCHAR(50) COMMENT '关联业务类型',
+      related_id BIGINT COMMENT '关联业务ID',
+      related_no VARCHAR(50) COMMENT '关联业务单号',
+      status TINYINT NOT NULL DEFAULT 1 COMMENT '状态:1-待处理 2-已处理 3-已忽略',
+      handled_by BIGINT COMMENT '处理人ID',
+      handled_at DATETIME COMMENT '处理时间',
+      handled_remark TEXT COMMENT '处理备注',
+      is_deleted TINYINT NOT NULL DEFAULT 0,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      INDEX idx_alert_type (alert_type),
+      INDEX idx_alert_level (alert_level),
+      INDEX idx_status (status)
+    ) ENGINE=InnoDB COMMENT='待办预警表'
+  `)
+
+  console.log('Report tables created/verified')
   console.log('All tables created/verified')
 
   const [userRows] = await connection.execute('SELECT id FROM sys_user WHERE username = ?', ['admin'])

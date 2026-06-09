@@ -68,3 +68,7 @@ export async function countDepts(): Promise<number> {
   const depts = await deptRepo.findAllDepts()
   return depts.length
 }
+
+export async function getDeptList(): Promise<DeptRow[]> {
+  return deptRepo.findAllDepts()
+}

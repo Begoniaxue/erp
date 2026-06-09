@@ -13,7 +13,7 @@ export const constantRoutes: RouteRecordRaw[] = [
     path: '/',
     name: 'Layout',
     component: () => import('@/layout/index.vue'),
-    redirect: '/dashboard',
+    redirect: '/dashboard/index',
     children: [],
     meta: { title: '首页' }
   },

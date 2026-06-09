@@ -17,7 +17,8 @@ export function signVerifyMiddleware(req: Request, res: Response, next: NextFunc
     bodyStr = JSON.stringify(req.body)
   }
 
-  const valid = verifySign(req.method, req.path, timestamp, nonce, sign, bodyStr)
+  const fullPath = req.originalUrl.split('?')[0]
+  const valid = verifySign(req.method, fullPath, timestamp, nonce, sign, bodyStr)
   if (!valid) {
     fail(res, '签名校验失败', -2, 401)
     return

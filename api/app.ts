@@ -20,6 +20,7 @@ import inventoryRoutes from './routes/inventory.js'
 import manufacturingRoutes from './routes/manufacturing.js'
 import financeRoutes from './routes/finance.js'
 import hrRoutes from './routes/hr.js'
+import dashboardRoutes from './routes/dashboard.js'
 import { signVerifyMiddleware } from './middleware/signVerify.js'
 import { operationLogMiddleware } from './middleware/operationLog.js'
 
@@ -50,6 +51,7 @@ app.use('/api/inventory', inventoryRoutes)
 app.use('/api/manufacturing', manufacturingRoutes)
 app.use('/api/finance', financeRoutes)
 app.use('/api/hr', hrRoutes)
+app.use('/api/dashboard', dashboardRoutes)
 
 app.use('/api/health', (_req: Request, res: Response): void => {
   res.status(200).json({ success: true, message: 'ok' })
