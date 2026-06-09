@@ -37,9 +37,9 @@
           {{ getContractTypeText(row.contract_type) }}
         </template>
       </el-table-column>
-      <el-table-column prop="start_date" label="开始日期" width="120" />
-      <el-table-column prop="end_date" label="结束日期" width="120" />
-      <el-table-column prop="probation_end_date" label="试用期截止" width="120" />
+      <el-table-column prop="start_date" label="开始日期" width="120" :formatter="(row) => formatDate(row.start_date)" />
+      <el-table-column prop="end_date" label="结束日期" width="120" :formatter="(row) => formatDate(row.end_date)" />
+      <el-table-column prop="probation_end_date" label="试用期截止" width="120" :formatter="(row) => formatDate(row.probation_end_date)" />
       <el-table-column label="合同状态" width="100" align="center">
         <template #default="{ row }">
           <el-tag :type="getStatusTagType(row.status)">
@@ -168,6 +168,7 @@
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { Search, Plus, Edit, Delete, View } from '@element-plus/icons-vue'
+import { formatDate } from '@/utils/date'
 import {
   getContractList,
   getContractById,

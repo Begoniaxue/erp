@@ -1,4 +1,5 @@
 import * as hrRepo from '../repository/hrRepo.js'
+import { getCurrentISOString } from '../utils/date.js'
 
 export async function getPositionList(params?: any) {
   return hrRepo.findAllPositions(params)
@@ -253,7 +254,7 @@ export async function approveInstance(instanceId: number, approverId: number, ap
   if (currentIndex === nodes.length - 1) {
     await hrRepo.updateApprovalInstance(instanceId, {
       status: 3,
-      completed_at: new Date().toISOString(),
+      completed_at: getCurrentISOString(),
     })
   } else {
     const nextNode = nodes[currentIndex + 1]
@@ -363,7 +364,7 @@ export async function submitLeaveRequestForApproval(leaveId: number, applicantId
     current_node_id: firstNode.id,
     current_node_name: firstNode.node_name,
     status: 1,
-    submitted_at: new Date().toISOString(),
+    submitted_at: getCurrentISOString(),
   })
 
   await hrRepo.updateLeaveRequest(leaveId, {

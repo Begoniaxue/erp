@@ -40,7 +40,7 @@
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="created_at" label="申请时间" width="160" />
+          <el-table-column prop="created_at" label="申请时间" width="160" :formatter="(row) => formatDateTime(row.created_at)" />
           <el-table-column label="操作" width="220" align="center" fixed="right">
             <template #default="{ row }">
               <el-button link type="primary" :icon="View" @click="handleView(row)">查看详情</el-button>
@@ -104,7 +104,7 @@
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="processed_at" label="处理时间" width="160" />
+          <el-table-column prop="processed_at" label="处理时间" width="160" :formatter="(row) => formatDateTime(row.processed_at)" />
           <el-table-column label="操作" width="120" align="center" fixed="right">
             <template #default="{ row }">
               <el-button link type="primary" :icon="View" @click="handleView(row)">查看</el-button>
@@ -168,7 +168,7 @@
             </template>
           </el-table-column>
           <el-table-column prop="current_node" label="当前节点" width="140" />
-          <el-table-column prop="created_at" label="发起时间" width="160" />
+          <el-table-column prop="created_at" label="发起时间" width="160" :formatter="(row) => formatDateTime(row.created_at)" />
           <el-table-column label="操作" width="120" align="center" fixed="right">
             <template #default="{ row }">
               <el-button link type="primary" :icon="View" @click="handleView(row)">查看</el-button>
@@ -232,7 +232,7 @@
           </el-descriptions-item>
           <el-descriptions-item label="审批标题" :span="2">{{ currentInstance.title }}</el-descriptions-item>
           <el-descriptions-item label="申请人">{{ currentInstance.applicant_name }}</el-descriptions-item>
-          <el-descriptions-item label="申请时间">{{ currentInstance.created_at }}</el-descriptions-item>
+          <el-descriptions-item label="申请时间">{{ formatDateTime(currentInstance.created_at) }}</el-descriptions-item>
           <el-descriptions-item label="审批状态">
             <el-tag :type="getInstanceStatusTagType(currentInstance.status)">
               {{ getInstanceStatusText(currentInstance.status) }}
@@ -266,7 +266,7 @@
           <el-timeline-item
             v-for="(record, index) in approvalRecords"
             :key="index"
-            :timestamp="record.created_at"
+            :timestamp="formatDateTime(record.created_at)"
             :type="getRecordType(record.action)"
           >
             <div class="approval-record">
@@ -288,6 +288,7 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { Search, View, Check, Close } from '@element-plus/icons-vue'
+import { formatDateTime } from '@/utils/date'
 import {
   getMyApprovalTodoList,
   getMyApprovalDoneList,

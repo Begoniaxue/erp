@@ -53,8 +53,8 @@
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="start_date" label="开始日期" width="120" />
-      <el-table-column prop="end_date" label="结束日期" width="120" />
+      <el-table-column prop="start_date" label="开始日期" width="120" :formatter="(row) => formatDate(row.start_date)" />
+      <el-table-column prop="end_date" label="结束日期" width="120" :formatter="(row) => formatDate(row.end_date)" />
       <el-table-column prop="leave_days" label="请假天数" width="100" align="center">
         <template #default="{ row }">{{ row.leave_days }} 天</template>
       </el-table-column>
@@ -66,7 +66,7 @@
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="created_at" label="申请时间" width="160" />
+      <el-table-column prop="created_at" label="申请时间" width="160" :formatter="(row) => formatDateTime(row.created_at)" />
       <el-table-column label="操作" width="240" align="center" fixed="right">
         <template #default="{ row }">
           <el-button link type="primary" :icon="View" @click="handleView(row)">查看</el-button>
@@ -200,7 +200,7 @@
         <el-timeline-item
           v-for="(record, index) in approvalRecords"
           :key="index"
-          :timestamp="record.created_at"
+          :timestamp="formatDateTime(record.created_at)"
           :type="getApprovalRecordType(record.action)"
           :icon="getApprovalRecordIcon(record.action)"
         >
@@ -222,6 +222,7 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { Search, Plus, Edit, Delete, View, Close, Check } from '@element-plus/icons-vue'
+import { formatDate, formatDateTime } from '@/utils/date'
 import {
   getLeaveRequestList,
   getLeaveRequestById,

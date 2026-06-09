@@ -1,4 +1,5 @@
 import { query, queryOne, insert, update } from '../db.js'
+import { getCurrentISOString } from '../utils/date.js'
 
 export interface PositionRow {
   id: number
@@ -1360,7 +1361,7 @@ export async function createApprovalInstance(data: any): Promise<number> {
     current_node_id: data.current_node_id || null,
     current_node_name: data.current_node_name || '',
     status: data.status ?? 1,
-    apply_time: data.submitted_at || data.apply_time || new Date().toISOString(),
+    apply_time: data.submitted_at || data.apply_time || getCurrentISOString(),
     complete_time: data.completed_at || data.complete_time || null,
     form_data: data.form_data ? JSON.stringify(data.form_data) : null
   }
@@ -1418,7 +1419,7 @@ export async function createApprovalRecord(data: any): Promise<number> {
     approver_name: data.approver_name || '',
     action: data.action || 'approve',
     approve_remark: data.comment || data.approve_remark || '',
-    approve_time: data.approve_time || data.created_at || new Date().toISOString(),
+    approve_time: data.approve_time || data.created_at || getCurrentISOString(),
     status: 2
   }
   const fields = Object.keys(dbData)

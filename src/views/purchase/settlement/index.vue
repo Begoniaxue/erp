@@ -129,6 +129,7 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { Search, Plus, View, Edit } from '@element-plus/icons-vue'
+import { getToday } from '@/utils/date'
 import { getSupplierList } from '@/api/purchase'
 
 interface SettlementItem {
@@ -347,7 +348,7 @@ async function updateStatus(id: number, status: number) {
 function handlePay(row: SettlementItem) {
   currentPayId.value = row.id
   payForm.amount = row.unpaid_amount
-  payForm.pay_date = new Date().toISOString().split('T')[0]
+  payForm.pay_date = getToday()
   payForm.remark = ''
   payVisible.value = true
 }

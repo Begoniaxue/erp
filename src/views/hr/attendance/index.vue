@@ -52,7 +52,7 @@
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="last_sync_time" label="最后同步时间" width="180" />
+      <el-table-column prop="last_sync_time" label="最后同步时间" width="180" :formatter="(row) => formatDateTime(row.last_sync_time)" />
       <el-table-column label="操作" width="240" align="center" fixed="right">
         <template #default="{ row }">
           <el-button link type="success" :icon="Connection" @click="handleTest(row)">测试连接</el-button>
@@ -141,6 +141,7 @@
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { Search, Plus, Edit, Delete, Connection } from '@element-plus/icons-vue'
+import { formatDateTime } from '@/utils/date'
 import {
   getAttendanceConfigList,
   getAttendanceConfigById,

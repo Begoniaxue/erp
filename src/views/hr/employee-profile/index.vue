@@ -51,7 +51,7 @@
       <el-table-column prop="dept_name" label="部门" min-width="120" />
       <el-table-column prop="position_name" label="岗位" min-width="120" />
       <el-table-column prop="level_name" label="职级" width="100" />
-      <el-table-column prop="hire_date" label="入职日期" width="120" />
+      <el-table-column prop="hire_date" label="入职日期" width="120" :formatter="(row) => formatDate(row.hire_date)" />
       <el-table-column label="状态" width="100" align="center">
         <template #default="{ row }">
           <el-tag :type="getStatusTagType(row.status)">
@@ -295,6 +295,7 @@
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { Search, Plus, Edit, Delete, View } from '@element-plus/icons-vue'
+import { formatDate } from '@/utils/date'
 import {
   getEmployeeProfileList,
   getEmployeeProfileById,
