@@ -592,4 +592,15 @@ router.get('/reports/payable-reconciliation', rbacMiddleware('finance:report:vie
   }
 })
 
+router.get('/ledger', rbacMiddleware('finance:ledger:view'), async (req: Request, res: Response): Promise<void> => {
+  try {
+    const startDate = req.query.startDate as string
+    const endDate = req.query.endDate as string
+    const list = await financeService.getFinanceLedger(startDate, endDate)
+    success(res, list)
+  } catch (error: any) {
+    fail(res, error.message)
+  }
+})
+
 export default router

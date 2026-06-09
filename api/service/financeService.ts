@@ -296,3 +296,7 @@ export async function getReceivableReconciliation(startDate: string, endDate: st
 export async function getPayableReconciliation(startDate: string, endDate: string) {
   return financeRepo.getPayableReconciliation(startDate, endDate)
 }
+
+export async function getFinanceLedger(startDate?: string, endDate?: string) {
+  return financeRepo.getFinanceLedger(startDate, endDate)
+}

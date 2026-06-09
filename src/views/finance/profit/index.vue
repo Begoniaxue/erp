@@ -266,9 +266,17 @@ function loadData() {
 
   profitTrendOption.value = {
     tooltip: { trigger: 'axis' },
-    legend: { data: ['营业收入', '营业成本', '毛利润', '净利润'] },
-    grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
-    xAxis: { type: 'category', boundaryGap: false, data: months },
+    legend: { data: ['营业收入', '营业成本', '毛利润', '净利润'], top: 0 },
+    grid: { left: '3%', right: '4%', bottom: '12%', top: '15%', containLabel: true },
+    xAxis: { 
+      type: 'category', 
+      boundaryGap: false, 
+      data: months,
+      axisLabel: {
+        interval: 0,
+        rotate: 0
+      }
+    },
     yAxis: { type: 'value', name: '金额(元)' },
     series: [
       {
@@ -335,9 +343,17 @@ function loadData() {
 
   marginTrendOption.value = {
     tooltip: { trigger: 'axis' },
-    legend: { data: ['毛利率', '净利率'] },
-    grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
-    xAxis: { type: 'category', boundaryGap: false, data: months },
+    legend: { data: ['毛利率', '净利率'], top: 0 },
+    grid: { left: '3%', right: '4%', bottom: '12%', top: '15%', containLabel: true },
+    xAxis: { 
+      type: 'category', 
+      boundaryGap: false, 
+      data: months,
+      axisLabel: {
+        interval: 0,
+        rotate: 0
+      }
+    },
     yAxis: { type: 'value', name: '百分比(%)', axisLabel: { formatter: '{value}%' }, max: 50 },
     series: [
       {

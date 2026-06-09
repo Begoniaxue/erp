@@ -62,9 +62,12 @@ export async function getEmployeeDetailByEmpId(empId: number) {
 }
 
 export async function createEmployeeDetail(data: any) {
-  const existing = await hrRepo.findEmployeeDetailByEmpId(data.emp_id)
-  if (existing && existing.detail_id) {
-    throw new Error('该员工档案已存在，请直接编辑')
+  const empId = data.emp_id || data.employee_id
+  if (empId) {
+    const existing = await hrRepo.findEmployeeDetailByEmpId(empId)
+    if (existing && existing.detail_id) {
+      throw new Error('该员工档案已存在，请直接编辑')
+    }
   }
   return hrRepo.createEmployeeDetail(data)
 }

@@ -485,6 +485,9 @@ export async function findAllEmployeeDetails(params?: any): Promise<any> {
 }
 
 export async function findEmployeeDetailByEmpId(empId: number): Promise<any | null> {
+  if (!empId || typeof empId !== 'number' || isNaN(empId)) {
+    return null
+  }
   const sql = `
     SELECT 
       e.id, e.emp_no, e.emp_name, e.gender, e.phone, e.email, e.dept_id, 

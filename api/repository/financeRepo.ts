@@ -192,6 +192,9 @@ export interface DailyExpenseRow {
   amount: number
   payment_method: string
   bank_account_id: number
+  payee: string
+  operator_id: number
+  operator_name: string
   status: number
   audited: number
   audited_by: number
@@ -333,8 +336,20 @@ export async function createReceivable(data: Partial<ReceivableRow>): Promise<nu
   )
 }
 
+const RECEIVABLE_FIELD_MAP: Record<string, string> = {
+  paid_amount: 'received_amount',
+  unpaid_amount: 'remaining_amount',
+}
+
+const RECEIVABLE_EXCLUDE_FIELDS = new Set(['id', 'created_at', 'updated_at', 'is_deleted'])
+
 export async function updateReceivable(id: number, data: Partial<ReceivableRow>): Promise<number> {
-  const entries = Object.entries(data).filter(([, v]) => v !== undefined)
+  const entries = Object.entries(data)
+    .filter(([k, v]) => v !== undefined && !RECEIVABLE_EXCLUDE_FIELDS.has(k))
+    .map(([k, v]) => {
+      const actualKey = RECEIVABLE_FIELD_MAP[k] || k
+      return [actualKey, v] as [string, any]
+    })
   const sets = entries.map(([k]) => `${k} = ?`).join(', ')
   if (!sets) return 0
   const values = entries.map(([k, v]) => nvlByField(k, v))
@@ -391,8 +406,19 @@ export async function createPayable(data: Partial<PayableRow>): Promise<number> 
   )
 }
 
+const PAYABLE_FIELD_MAP: Record<string, string> = {
+  unpaid_amount: 'remaining_amount',
+}
+
+const PAYABLE_EXCLUDE_FIELDS = new Set(['id', 'created_at', 'updated_at', 'is_deleted'])
+
 export async function updatePayable(id: number, data: Partial<PayableRow>): Promise<number> {
-  const entries = Object.entries(data).filter(([, v]) => v !== undefined)
+  const entries = Object.entries(data)
+    .filter(([k, v]) => v !== undefined && !PAYABLE_EXCLUDE_FIELDS.has(k))
+    .map(([k, v]) => {
+      const actualKey = PAYABLE_FIELD_MAP[k] || k
+      return [actualKey, v] as [string, any]
+    })
   const sets = entries.map(([k]) => `${k} = ?`).join(', ')
   if (!sets) return 0
   const values = entries.map(([k, v]) => nvlByField(k, v))
@@ -464,8 +490,34 @@ export async function createPayment(data: Partial<PaymentRow>): Promise<number> 
   )
 }
 
+const PAYMENT_FIELD_MAP: Record<string, string> = {
+  type: 'payment_type',
+  operator: 'operator_name',
+}
+
+const PAYMENT_EXCLUDE_FIELDS = new Set(['id', 'created_at', 'updated_at', 'is_deleted'])
+
+function mapPaymentType(key: string, value: any): any {
+  if (key === 'payment_type' && typeof value === 'number') {
+    const typeMap: Record<number, string> = {
+      1: 'receive',
+      2: 'pay',
+      3: 'pre_receive',
+      4: 'pre_pay',
+    }
+    return typeMap[value] || value
+  }
+  return value
+}
+
 export async function updatePayment(id: number, data: Partial<PaymentRow>): Promise<number> {
-  const entries = Object.entries(data).filter(([, v]) => v !== undefined)
+  const entries = Object.entries(data)
+    .filter(([k, v]) => v !== undefined && !PAYMENT_EXCLUDE_FIELDS.has(k))
+    .map(([k, v]) => {
+      let actualKey = PAYMENT_FIELD_MAP[k] || k
+      let actualValue = mapPaymentType(actualKey, v)
+      return [actualKey, actualValue] as [string, any]
+    })
   const sets = entries.map(([k]) => `${k} = ?`).join(', ')
   if (!sets) return 0
   const values = entries.map(([k, v]) => nvlByField(k, v))
@@ -582,8 +634,10 @@ export async function findDailyExpenseById(id: number): Promise<DailyExpenseRow 
 
 export async function createDailyExpense(data: Partial<DailyExpenseRow>): Promise<number> {
   const expenseNo = data.expense_no || genNo('DE')
+  const payee = (data as any).recipient || data.payee
+  const operatorName = (data as any).operator || data.operator_name
   return insert(
-    'INSERT INTO fin_daily_expense (expense_no, title, category_id, expense_date, amount, payment_method, bank_account_id, status, audited, remark) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?)',
+    'INSERT INTO fin_daily_expense (expense_no, title, category_id, expense_date, amount, payment_method, bank_account_id, payee, operator_id, operator_name, status, audited, remark) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)',
     [
       expenseNo,
       data.title,
@@ -592,14 +646,29 @@ export async function createDailyExpense(data: Partial<DailyExpenseRow>): Promis
       data.amount ?? 0,
       nvl(data.payment_method),
       nvl(data.bank_account_id),
+      nvl(payee),
+      nvl(data.operator_id),
+      nvl(operatorName),
       data.status || 1,
       nvl(data.remark)
     ]
   )
 }
 
+const DAILY_EXPENSE_FIELD_MAP: Record<string, string> = {
+  recipient: 'payee',
+  operator: 'operator_name',
+}
+
+const DAILY_EXPENSE_EXCLUDE_FIELDS = new Set(['id', 'created_at', 'updated_at', 'is_deleted', 'category_name', 'bank_account_name'])
+
 export async function updateDailyExpense(id: number, data: Partial<DailyExpenseRow>): Promise<number> {
-  const entries = Object.entries(data).filter(([, v]) => v !== undefined)
+  const entries = Object.entries(data)
+    .filter(([k, v]) => v !== undefined && !DAILY_EXPENSE_EXCLUDE_FIELDS.has(k))
+    .map(([k, v]) => {
+      const actualKey = DAILY_EXPENSE_FIELD_MAP[k] || k
+      return [actualKey, v] as [string, any]
+    })
   const sets = entries.map(([k]) => `${k} = ?`).join(', ')
   if (!sets) return 0
   const values = entries.map(([k, v]) => nvlByField(k, v))
@@ -737,4 +806,88 @@ export async function getPayableReconciliation(startDate: string, endDate: strin
       AND p.payable_date BETWEEN ? AND ?
     ORDER BY p.payable_date DESC
   `, [startDate, endDate])
+}
+
+export async function getFinanceLedger(startDate?: string, endDate?: string): Promise<any[]> {
+  let dateCondition = ''
+  const params: any[] = []
+  if (startDate && endDate) {
+    dateCondition = 'WHERE ledger_date BETWEEN ? AND ?'
+    params.push(startDate, endDate)
+  }
+
+  return query<any>(`
+    SELECT * FROM (
+      SELECT
+        CONCAT('P', p.id) as id,
+        p.payment_date as ledger_date,
+        CASE p.payment_type
+          WHEN 'receive' THEN 1
+          WHEN 'pre_receive' THEN 1
+          ELSE 2
+        END as type,
+        CASE p.payment_type
+          WHEN 'receive' THEN 1
+          WHEN 'pre_receive' THEN 3
+          WHEN 'pay' THEN 4
+          WHEN 'pre_pay' THEN 4
+          ELSE 9
+        END as category_id,
+        CASE p.payment_type
+          WHEN 'receive' THEN '销售收入'
+          WHEN 'pre_receive' THEN '其他收入'
+          WHEN 'pay' THEN '采购支出'
+          WHEN 'pre_pay' THEN '采购支出'
+          ELSE '其他'
+        END as category_name,
+        p.remark as summary,
+        COALESCE(p.partner_name, p.customer_id, p.supplier_id, '') as partner,
+        p.related_no,
+        p.amount,
+        0 as balance,
+        COALESCE(p.operator_name, '') as operator,
+        p.remark
+      FROM fin_payment p
+      WHERE p.is_deleted = 0
+
+      UNION ALL
+
+      SELECT
+        CONCAT('D', d.id) as id,
+        d.expense_date as ledger_date,
+        2 as type,
+        COALESCE(d.category_id, 9) as category_id,
+        COALESCE(c.category_name, '其他支出') as category_name,
+        d.title as summary,
+        '' as partner,
+        d.expense_no as related_no,
+        d.amount,
+        0 as balance,
+        COALESCE(d.operator_name, '') as operator,
+        d.remark
+      FROM fin_daily_expense d
+      LEFT JOIN fin_expense_category c ON d.category_id = c.id
+      WHERE d.is_deleted = 0
+
+      UNION ALL
+
+      SELECT
+        CONCAT('E', e.id) as id,
+        e.expense_date as ledger_date,
+        2 as type,
+        6 as category_id,
+        '运营费用' as category_name,
+        e.title as summary,
+        COALESCE(e.applicant_name, '') as partner,
+        e.expense_no as related_no,
+        e.total_amount as amount,
+        0 as balance,
+        COALESCE(e.applicant_name, '') as operator,
+        e.description as remark
+      FROM fin_expense e
+      WHERE e.is_deleted = 0
+    ) as combined
+    ${dateCondition}
+    ORDER BY ledger_date DESC
+  `, params)
 }
