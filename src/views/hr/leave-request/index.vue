@@ -222,7 +222,7 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { Search, Plus, Edit, Delete, View, Close, Check } from '@element-plus/icons-vue'
-import { formatDate, formatDateTime } from '@/utils/date'
+import { formatDate, formatDateTime, extractDate } from '@/utils/date'
 import {
   getLeaveRequestList,
   getLeaveRequestById,
@@ -451,6 +451,8 @@ function openDialog(row?: LeaveRequestItem) {
   if (row) {
     currentId.value = row.id
     Object.assign(form, row)
+    form.start_date = extractDate(row.start_date)
+    form.end_date = extractDate(row.end_date)
   } else {
     currentId.value = 0
   }

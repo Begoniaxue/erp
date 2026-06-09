@@ -158,6 +158,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules, type UploadRequestOptions } from 'element-plus'
+import { extractDate } from '@/utils/date'
 import {
   getEmployeeList,
   createEmployee,
@@ -296,7 +297,7 @@ async function handleEdit(row: any) {
   form.email = row.email || ''
   form.dept_id = row.dept_id
   form.position = row.position || ''
-  form.hire_date = row.hire_date || ''
+  form.hire_date = extractDate(row.hire_date)
   form.status = row.status
   await fetchAttachments(row.id)
   drawerVisible.value = true

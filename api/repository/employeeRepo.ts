@@ -1,4 +1,5 @@
 import { query, queryOne, insert, update } from '../db.js'
+import { extractDate } from '../utils/date.js'
 
 export interface EmployeeRow {
   id: number
@@ -65,7 +66,7 @@ export async function createEmployee(data: {
 }): Promise<number> {
   return insert(
     'INSERT INTO sys_employee (emp_name, emp_no, gender, phone, email, dept_id, position, hire_date, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)',
-    [data.emp_name, data.emp_no, data.gender || null, data.phone || null, data.email || null, data.dept_id, data.position || null, data.hire_date || null]
+    [data.emp_name, data.emp_no, data.gender || null, data.phone || null, data.email || null, data.dept_id, data.position || null, extractDate(data.hire_date)]
   )
 }
 
@@ -75,7 +76,7 @@ export async function updateEmployee(id: number, data: {
 }): Promise<number> {
   return update(
     'UPDATE sys_employee SET emp_name = ?, emp_no = ?, gender = ?, phone = ?, email = ?, dept_id = ?, position = ?, hire_date = ?, status = ? WHERE id = ?',
-    [data.emp_name, data.emp_no, data.gender || null, data.phone || null, data.email || null, data.dept_id, data.position || null, data.hire_date || null, data.status ?? 1, id]
+    [data.emp_name, data.emp_no, data.gender || null, data.phone || null, data.email || null, data.dept_id, data.position || null, extractDate(data.hire_date), data.status ?? 1, id]
   )
 }
 

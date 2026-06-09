@@ -64,3 +64,14 @@ export function getDateString(date: Date = new Date()): string {
   const day = padZero(date.getDate())
   return `${year}-${month}-${day}`
 }
+
+export function extractDate(dateStr: string | null | undefined): string {
+  if (!dateStr) return ''
+  if (dateStr.includes('T')) {
+    return dateStr.split('T')[0]
+  }
+  if (dateStr.length > 10) {
+    return dateStr.substring(0, 10)
+  }
+  return dateStr
+}

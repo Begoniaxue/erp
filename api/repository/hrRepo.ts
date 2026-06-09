@@ -1,5 +1,5 @@
 import { query, queryOne, insert, update } from '../db.js'
-import { getCurrentISOString } from '../utils/date.js'
+import { getCurrentISOString, extractDate } from '../utils/date.js'
 
 export interface PositionRow {
   id: number
@@ -550,7 +550,7 @@ export async function createEmployeeDetail(data: any): Promise<number> {
       email: data.email || '',
       dept_id: data.dept_id || 0,
       position: positionName,
-      hire_date: data.hire_date || null,
+      hire_date: extractDate(data.hire_date),
       status: data.status ?? 1
     }
 
@@ -582,7 +582,7 @@ export async function createEmployeeDetail(data: any): Promise<number> {
     emp_no: data.emp_no || '',
     position_id: data.position_id || null,
     position_level_id: data.level_id || data.position_level_id || null,
-    birth_date: data.birthday || data.birth_date || null,
+    birth_date: extractDate(data.birthday ?? data.birth_date),
     id_card: data.id_card || '',
     nationality: data.ethnicity || data.nationality || '',
     education: data.education || '',
@@ -605,7 +605,7 @@ export async function createEmployeeDetail(data: any): Promise<number> {
     const empUpdate: any = {}
     if (data.dept_id !== undefined) empUpdate.dept_id = data.dept_id
     if (data.status !== undefined) empUpdate.status = data.status
-    if (data.hire_date !== undefined) empUpdate.hire_date = data.hire_date
+    if (data.hire_date !== undefined) empUpdate.hire_date = extractDate(data.hire_date)
     if (data.emp_name !== undefined) empUpdate.emp_name = data.emp_name
     if (data.phone !== undefined) empUpdate.phone = data.phone
     if (data.email !== undefined) empUpdate.email = data.email
@@ -633,7 +633,7 @@ export async function updateEmployeeDetail(id: number, data: any): Promise<numbe
     dbData.position_level_id = data.level_id ?? data.position_level_id
   }
   if (data.birthday !== undefined || data.birth_date !== undefined) {
-    dbData.birth_date = data.birthday ?? data.birth_date
+    dbData.birth_date = extractDate(data.birthday ?? data.birth_date)
   }
   if (data.id_card !== undefined) dbData.id_card = data.id_card
   if (data.ethnicity !== undefined || data.nationality !== undefined) {
@@ -663,7 +663,7 @@ export async function updateEmployeeDetail(id: number, data: any): Promise<numbe
     const empUpdate: any = {}
     if (data.dept_id !== undefined) empUpdate.dept_id = data.dept_id
     if (data.status !== undefined) empUpdate.status = data.status
-    if (data.hire_date !== undefined) empUpdate.hire_date = data.hire_date
+    if (data.hire_date !== undefined) empUpdate.hire_date = extractDate(data.hire_date)
     if (data.emp_name !== undefined) empUpdate.emp_name = data.emp_name
     if (data.phone !== undefined) empUpdate.phone = data.phone
     if (data.email !== undefined) empUpdate.email = data.email
@@ -685,7 +685,7 @@ export async function updateEmployeeDetail(id: number, data: any): Promise<numbe
     const empUpdate: any = {}
     if (data.dept_id !== undefined) empUpdate.dept_id = data.dept_id
     if (data.status !== undefined) empUpdate.status = data.status
-    if (data.hire_date !== undefined) empUpdate.hire_date = data.hire_date
+    if (data.hire_date !== undefined) empUpdate.hire_date = extractDate(data.hire_date)
     if (data.emp_name !== undefined) empUpdate.emp_name = data.emp_name
     if (data.phone !== undefined) empUpdate.phone = data.phone
     if (data.email !== undefined) empUpdate.email = data.email
@@ -818,14 +818,14 @@ export async function createContract(data: any): Promise<number> {
     employee_id: data.emp_id || data.employee_id,
     emp_name: empName,
     contract_type: data.contract_type || '',
-    start_date: data.start_date,
-    end_date: data.end_date || null,
-    probation_start: data.probation_start || null,
-    probation_end: data.probation_end_date || data.probation_end || null,
+    start_date: extractDate(data.start_date),
+    end_date: extractDate(data.end_date),
+    probation_start: extractDate(data.probation_start),
+    probation_end: extractDate(data.probation_end_date ?? data.probation_end),
     salary: data.salary || data.salary_amount || 0,
     work_location: data.work_location || data.work_place || '',
     position: data.position || '',
-    sign_date: data.sign_date || null,
+    sign_date: extractDate(data.sign_date),
     status: data.status ?? 1,
     attachment_url: data.attachment_url || '',
     remark: data.remark || ''
@@ -847,11 +847,11 @@ export async function updateContract(id: number, data: any): Promise<number> {
     }
   }
   if (data.contract_type !== undefined) dbData.contract_type = data.contract_type
-  if (data.start_date !== undefined) dbData.start_date = data.start_date
-  if (data.end_date !== undefined) dbData.end_date = data.end_date
-  if (data.probation_start !== undefined) dbData.probation_start = data.probation_start
+  if (data.start_date !== undefined) dbData.start_date = extractDate(data.start_date)
+  if (data.end_date !== undefined) dbData.end_date = extractDate(data.end_date)
+  if (data.probation_start !== undefined) dbData.probation_start = extractDate(data.probation_start)
   if (data.probation_end_date !== undefined || data.probation_end !== undefined) {
-    dbData.probation_end = data.probation_end_date ?? data.probation_end
+    dbData.probation_end = extractDate(data.probation_end_date ?? data.probation_end)
   }
   if (data.salary !== undefined || data.salary_amount !== undefined) {
     dbData.salary = data.salary ?? data.salary_amount
@@ -860,7 +860,7 @@ export async function updateContract(id: number, data: any): Promise<number> {
     dbData.work_location = data.work_location ?? data.work_place
   }
   if (data.position !== undefined) dbData.position = data.position
-  if (data.sign_date !== undefined) dbData.sign_date = data.sign_date
+  if (data.sign_date !== undefined) dbData.sign_date = extractDate(data.sign_date)
   if (data.status !== undefined) dbData.status = data.status
   if (data.attachment_url !== undefined) dbData.attachment_url = data.attachment_url
   if (data.remark !== undefined) dbData.remark = data.remark
@@ -1527,9 +1527,9 @@ export async function createLeaveRequest(data: any): Promise<number> {
     emp_name: empName,
     dept_id: data.dept_id || null,
     leave_type: data.leave_type || 'annual',
-    start_date: data.start_date,
+    start_date: extractDate(data.start_date),
     start_period: data.start_period || '上午',
-    end_date: data.end_date,
+    end_date: extractDate(data.end_date),
     end_period: data.end_period || '下午',
     leave_days: data.leave_days || data.total_days || 1,
     reason: data.reason || '',
@@ -1558,9 +1558,9 @@ export async function updateLeaveRequest(id: number, data: any): Promise<number>
   }
   if (data.dept_id !== undefined) dbData.dept_id = data.dept_id
   if (data.leave_type !== undefined) dbData.leave_type = data.leave_type
-  if (data.start_date !== undefined) dbData.start_date = data.start_date
+  if (data.start_date !== undefined) dbData.start_date = extractDate(data.start_date)
   if (data.start_period !== undefined) dbData.start_period = data.start_period
-  if (data.end_date !== undefined) dbData.end_date = data.end_date
+  if (data.end_date !== undefined) dbData.end_date = extractDate(data.end_date)
   if (data.end_period !== undefined) dbData.end_period = data.end_period
   if (data.leave_days !== undefined || data.total_days !== undefined) {
     dbData.leave_days = data.leave_days ?? data.total_days

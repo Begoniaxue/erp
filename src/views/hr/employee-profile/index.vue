@@ -295,7 +295,7 @@
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { Search, Plus, Edit, Delete, View } from '@element-plus/icons-vue'
-import { formatDate } from '@/utils/date'
+import { formatDate, extractDate } from '@/utils/date'
 import {
   getEmployeeProfileList,
   getEmployeeProfileById,
@@ -478,6 +478,10 @@ async function handleView(row: EmployeeProfileItem) {
     const res: any = await getEmployeeProfileById(row.id)
     const data = res.data || {}
     Object.assign(form, data)
+    form.birthday = extractDate(data.birthday || data.birth_date)
+    form.hire_date = extractDate(data.hire_date)
+    form.regular_date = extractDate(data.regular_date)
+    form.graduation_date = extractDate(data.graduation_date)
     dialogVisible.value = true
   } catch {
     ElMessage.error('获取员工详情失败')
@@ -491,6 +495,10 @@ function openDialog(row?: EmployeeProfileItem) {
   if (row) {
     currentId.value = row.id
     Object.assign(form, row)
+    form.birthday = extractDate(row.birthday || row.birth_date)
+    form.hire_date = extractDate(row.hire_date)
+    form.regular_date = extractDate(row.regular_date)
+    form.graduation_date = extractDate(row.graduation_date)
   } else {
     currentId.value = 0
   }

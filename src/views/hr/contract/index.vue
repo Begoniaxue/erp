@@ -168,7 +168,7 @@
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { Search, Plus, Edit, Delete, View } from '@element-plus/icons-vue'
-import { formatDate } from '@/utils/date'
+import { formatDate, extractDate } from '@/utils/date'
 import {
   getContractList,
   getContractById,
@@ -299,6 +299,9 @@ async function handleView(row: ContractItem) {
     const res: any = await getContractById(row.id)
     const data = res.data || {}
     Object.assign(form, data)
+    form.start_date = extractDate(data.start_date)
+    form.end_date = extractDate(data.end_date)
+    form.probation_end_date = extractDate(data.probation_end_date)
     dialogVisible.value = true
   } catch {
     ElMessage.error('获取合同详情失败')
@@ -313,9 +316,9 @@ function openDialog(row?: ContractItem) {
     form.contract_no = row.contract_no
     form.emp_id = row.emp_id
     form.contract_type = row.contract_type
-    form.start_date = row.start_date
-    form.end_date = row.end_date
-    form.probation_end_date = row.probation_end_date || ''
+    form.start_date = extractDate(row.start_date)
+    form.end_date = extractDate(row.end_date)
+    form.probation_end_date = extractDate(row.probation_end_date)
     form.position = row.position || ''
     form.work_location = row.work_location || ''
     form.salary = row.salary || 0
