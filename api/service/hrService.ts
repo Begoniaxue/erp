@@ -70,7 +70,21 @@ export async function createEmployeeDetail(data: any) {
 }
 
 export async function updateEmployeeDetail(id: number, data: any) {
-  return hrRepo.updateEmployeeDetail(id, data)
+  let detailId = id
+  let detail = await hrRepo.findEmployeeDetailById(id)
+  if (!detail) {
+    const employeeDetail = await hrRepo.findEmployeeDetailByEmpId(id)
+    if (employeeDetail && employeeDetail.detail_id) {
+      detailId = employeeDetail.detail_id
+      detail = await hrRepo.findEmployeeDetailById(detailId)
+    }
+  }
+  
+  if (detail) {
+    return hrRepo.updateEmployeeDetail(detailId, data)
+  }
+  
+  return hrRepo.createEmployeeDetail({ ...data, emp_id: id })
 }
 
 export async function deleteEmployeeDetail(id: number) {

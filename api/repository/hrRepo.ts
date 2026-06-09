@@ -55,8 +55,10 @@ export interface EmployeeDetailRow {
   education: string
   major: string
   graduate_school: string
+  graduation_date: string | null
   emergency_contact: string
   emergency_phone: string
+  emergency_relation: string | null
   address: string
   household_address?: string
   current_address?: string
@@ -415,11 +417,11 @@ export async function findAllEmployeeDetails(params?: any): Promise<any> {
   let sql = `
     SELECT 
       e.id, e.emp_no, e.emp_name, e.gender, e.phone, e.email, e.dept_id, 
-      e.position, e.hire_date, e.status,
+      e.position, e.hire_date, e.regular_date, e.status, e.supervisor_id,
       d.dept_name,
       ed.id as detail_id, ed.employee_id, ed.position_id, ed.position_level_id,
       ed.birth_date, ed.id_card, ed.nationality, ed.education, ed.major,
-      ed.graduate_school, ed.emergency_contact, ed.emergency_phone, ed.address,
+      ed.graduate_school, ed.graduation_date, ed.emergency_contact, ed.emergency_phone, ed.emergency_relation, ed.address,
       ed.bank_name, ed.bank_account, ed.social_security_no, ed.housing_fund_no,
       ed.resume, ed.avatar_url, ed.remark,
       p.position_name as position_name_detail,
@@ -466,6 +468,10 @@ export async function findAllEmployeeDetails(params?: any): Promise<any> {
       ethnicity: item.nationality,
       home_address: item.address,
       current_address: item.address,
+      graduation_date: item.graduation_date,
+      emergency_relation: item.emergency_relation,
+      regular_date: item.regular_date,
+      supervisor_id: item.supervisor_id,
       gender: genderNum
     }
   })
@@ -482,11 +488,11 @@ export async function findEmployeeDetailByEmpId(empId: number): Promise<any | nu
   const sql = `
     SELECT 
       e.id, e.emp_no, e.emp_name, e.gender, e.phone, e.email, e.dept_id, 
-      e.position, e.hire_date, e.status,
+      e.position, e.hire_date, e.regular_date, e.status, e.supervisor_id,
       d.dept_name,
       ed.id as detail_id, ed.employee_id, ed.position_id, ed.position_level_id,
       ed.birth_date, ed.id_card, ed.nationality, ed.education, ed.major,
-      ed.graduate_school, ed.emergency_contact, ed.emergency_phone, ed.address,
+      ed.graduate_school, ed.graduation_date, ed.emergency_contact, ed.emergency_phone, ed.emergency_relation, ed.address,
       ed.bank_name, ed.bank_account, ed.social_security_no, ed.housing_fund_no,
       ed.resume, ed.avatar_url, ed.remark,
       p.position_name as position_name_detail,
@@ -515,6 +521,10 @@ export async function findEmployeeDetailByEmpId(empId: number): Promise<any | nu
     ethnicity: item.nationality,
     home_address: item.address,
     current_address: item.address,
+    graduation_date: item.graduation_date,
+    emergency_relation: item.emergency_relation,
+    regular_date: item.regular_date,
+    supervisor_id: item.supervisor_id,
     gender: genderNum
   }
 }
@@ -551,7 +561,9 @@ export async function createEmployeeDetail(data: any): Promise<number> {
       dept_id: data.dept_id || 0,
       position: positionName,
       hire_date: extractDate(data.hire_date),
-      status: data.status ?? 1
+      regular_date: extractDate(data.regular_date),
+      status: data.status ?? 1,
+      supervisor_id: data.supervisor_id || null
     }
 
     if (empDbData.emp_no && empDbData.emp_name) {
@@ -601,11 +613,13 @@ export async function createEmployeeDetail(data: any): Promise<number> {
   const values = Object.values(dbData)
   const placeholders = fields.map(() => '?').join(', ')
   const detailId = await insert(`INSERT INTO hr_employee_detail (${fields.join(', ')}) VALUES (${placeholders})`, values)
-  if (data.dept_id !== undefined || data.status !== undefined || data.hire_date !== undefined || data.emp_name !== undefined || data.phone !== undefined || data.email !== undefined || data.gender !== undefined) {
+  if (data.dept_id !== undefined || data.status !== undefined || data.hire_date !== undefined || data.regular_date !== undefined || data.supervisor_id !== undefined || data.emp_name !== undefined || data.phone !== undefined || data.email !== undefined || data.gender !== undefined) {
     const empUpdate: any = {}
     if (data.dept_id !== undefined) empUpdate.dept_id = data.dept_id
     if (data.status !== undefined) empUpdate.status = data.status
     if (data.hire_date !== undefined) empUpdate.hire_date = extractDate(data.hire_date)
+    if (data.regular_date !== undefined) empUpdate.regular_date = extractDate(data.regular_date)
+    if (data.supervisor_id !== undefined) empUpdate.supervisor_id = data.supervisor_id || null
     if (data.emp_name !== undefined) empUpdate.emp_name = data.emp_name
     if (data.phone !== undefined) empUpdate.phone = data.phone
     if (data.email !== undefined) empUpdate.email = data.email
@@ -644,8 +658,12 @@ export async function updateEmployeeDetail(id: number, data: any): Promise<numbe
   if (data.school !== undefined || data.graduate_school !== undefined) {
     dbData.graduate_school = data.school ?? data.graduate_school
   }
+  if (data.graduation_date !== undefined) {
+    dbData.graduation_date = extractDate(data.graduation_date)
+  }
   if (data.emergency_contact !== undefined) dbData.emergency_contact = data.emergency_contact
   if (data.emergency_phone !== undefined) dbData.emergency_phone = data.emergency_phone
+  if (data.emergency_relation !== undefined) dbData.emergency_relation = data.emergency_relation
   if (data.home_address !== undefined || data.current_address !== undefined || data.address !== undefined) {
     dbData.address = data.home_address ?? data.current_address ?? data.address
   }
@@ -659,11 +677,13 @@ export async function updateEmployeeDetail(id: number, data: any): Promise<numbe
   }
   const detail = await findEmployeeDetailById(id)
   const empId = detail?.employee_id
-  if (empId && (data.dept_id !== undefined || data.status !== undefined || data.hire_date !== undefined || data.emp_name !== undefined || data.phone !== undefined || data.email !== undefined || data.gender !== undefined)) {
+  if (empId && (data.dept_id !== undefined || data.status !== undefined || data.hire_date !== undefined || data.regular_date !== undefined || data.supervisor_id !== undefined || data.emp_name !== undefined || data.phone !== undefined || data.email !== undefined || data.gender !== undefined)) {
     const empUpdate: any = {}
     if (data.dept_id !== undefined) empUpdate.dept_id = data.dept_id
     if (data.status !== undefined) empUpdate.status = data.status
     if (data.hire_date !== undefined) empUpdate.hire_date = extractDate(data.hire_date)
+    if (data.regular_date !== undefined) empUpdate.regular_date = extractDate(data.regular_date)
+    if (data.supervisor_id !== undefined) empUpdate.supervisor_id = data.supervisor_id || null
     if (data.emp_name !== undefined) empUpdate.emp_name = data.emp_name
     if (data.phone !== undefined) empUpdate.phone = data.phone
     if (data.email !== undefined) empUpdate.email = data.email
@@ -686,6 +706,8 @@ export async function updateEmployeeDetail(id: number, data: any): Promise<numbe
     if (data.dept_id !== undefined) empUpdate.dept_id = data.dept_id
     if (data.status !== undefined) empUpdate.status = data.status
     if (data.hire_date !== undefined) empUpdate.hire_date = extractDate(data.hire_date)
+    if (data.regular_date !== undefined) empUpdate.regular_date = extractDate(data.regular_date)
+    if (data.supervisor_id !== undefined) empUpdate.supervisor_id = data.supervisor_id || null
     if (data.emp_name !== undefined) empUpdate.emp_name = data.emp_name
     if (data.phone !== undefined) empUpdate.phone = data.phone
     if (data.email !== undefined) empUpdate.email = data.email
