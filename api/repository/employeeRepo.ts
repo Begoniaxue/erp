@@ -41,9 +41,11 @@ export async function findEmployees(params: {
   const total = countRow?.total || 0
 
   const offset = (page - 1) * pageSize
+  const limit = Math.max(1, Math.min(100, Number(pageSize)))
+  const offsetNum = Math.max(0, Number(offset))
   const list = await query<EmployeeRow>(
-    `SELECT e.*, d.dept_name FROM sys_employee e LEFT JOIN sys_dept d ON e.dept_id = d.id ${where} ORDER BY e.created_at DESC LIMIT ? OFFSET ?`,
-    [...values, pageSize, offset]
+    `SELECT e.*, d.dept_name FROM sys_employee e LEFT JOIN sys_dept d ON e.dept_id = d.id ${where} ORDER BY e.created_at DESC LIMIT ${limit} OFFSET ${offsetNum}`,
+    values
   )
 
   return { list, total }
